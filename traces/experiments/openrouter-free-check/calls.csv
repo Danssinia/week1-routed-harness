@@ -1,0 +1,3 @@
+turn,time,model,input_uncached,cached,prompt_total,output,reasoning,stop,thinking_blocks_stored
+1,12:18:30,nvidia/nemotron-3-ultra-550b-a55b:free,1689,0,1689,75,43,stop,1
+2,12:18:43,nvidia/nemotron-3-ultra-550b-a55b:free,1751,0,1751,61,51,stop,1

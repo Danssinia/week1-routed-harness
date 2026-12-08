@@ -1,0 +1,97 @@
+{
+ "cwd": "/workspace/exp/repo",
+ "provider": "google",
+ "model": "gemini-3.5-flash-lite",
+ "extensions": [
+  "/workspace/exp/payload-probe.ts"
+ ],
+ "steps": [
+  {
+   "state": true
+  },
+  {
+   "prompt": "Read inventory.js and test/inventory.test.js, then summarize in 3 short bullets what the library does."
+  },
+  {
+   "sleep": 20
+  },
+  {
+   "set_thinking": "medium"
+  },
+  {
+   "state": true
+  },
+  {
+   "prompt": "Without using tools: Name one function that throws. One word."
+  },
+  {
+   "sleep": 20
+  },
+  {
+   "prompt": "Without using tools: Name one function that returns a new object. One word."
+  },
+  {
+   "sleep": 20
+  },
+  {
+   "prompt": "Without using tools: How many test cases exist? Number only."
+  },
+  {
+   "sleep": 20
+  },
+  {
+   "set_thinking": "high"
+  },
+  {
+   "state": true
+  },
+  {
+   "prompt": "Without using tools: Which function parses CSV? One word."
+  },
+  {
+   "sleep": 20
+  },
+  {
+   "prompt": "Without using tools: Which function renders a report? One word."
+  },
+  {
+   "sleep": 20
+  },
+  {
+   "set_thinking": "low"
+  },
+  {
+   "state": true
+  },
+  {
+   "prompt": "Without using tools: Which discount kind uses minQty? One word."
+  },
+  {
+   "sleep": 20
+  },
+  {
+   "prompt": "Without using tools: Which function groups by tag? One word."
+  },
+  {
+   "sleep": 20
+  },
+  {
+   "set_thinking": "medium"
+  },
+  {
+   "state": true
+  },
+  {
+   "prompt": "Without using tools: What is the default lowStock threshold? Number only."
+  },
+  {
+   "sleep": 20
+  },
+  {
+   "prompt": "Without using tools: Which function validates the sku? One word."
+  },
+  {
+   "sleep": 20
+  }
+ ]
+}

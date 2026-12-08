@@ -1,0 +1,30 @@
+{"ts":"2026-12-08T12:13:43.891Z","step":"state","model":"google/gemini-3.5-flash-lite","thinkingLevel":"medium","sessionFile":"/workspace/exp/out/sessions/2026-12-08T12-13-43-582Z_01a25592-f31e-7616-a016-919183b5918d.jsonl"}
+{"ts":"2026-12-08T12:13:43.896Z","step":"prompt","turn":1,"prompt":"Read inventory.js and test/inventory.test.js, then summarize in 3 short bullets what the library does.","accepted":true}
+{"ts":"2026-12-08T12:13:56.320Z","step":"settled","turn":1}
+{"ts":"2026-12-08T12:14:16.346Z","step":"set_thinking","level":"medium","success":true}
+{"ts":"2026-12-08T12:14:16.348Z","step":"state","model":"google/gemini-3.5-flash-lite","thinkingLevel":"medium","sessionFile":"/workspace/exp/out/sessions/2026-12-08T12-13-43-582Z_01a25592-f31e-7616-a016-919183b5918d.jsonl"}
+{"ts":"2026-12-08T12:14:16.352Z","step":"prompt","turn":2,"prompt":"Without using tools: Name one function that throws. One word.","accepted":true}
+{"ts":"2026-12-08T12:14:18.274Z","step":"settled","turn":2}
+{"ts":"2026-12-08T12:14:38.297Z","step":"prompt","turn":3,"prompt":"Without using tools: Name one function that returns a new object. One word.","accepted":true}
+{"ts":"2026-12-08T12:14:40.601Z","step":"settled","turn":3}
+{"ts":"2026-12-08T12:15:00.624Z","step":"prompt","turn":4,"prompt":"Without using tools: How many test cases exist? Number only.","accepted":true}
+{"ts":"2026-12-08T12:15:21.640Z","step":"settled","turn":4}
+{"ts":"2026-12-08T12:15:41.653Z","step":"set_thinking","level":"high","success":true}
+{"ts":"2026-12-08T12:15:41.655Z","step":"state","model":"google/gemini-3.5-flash-lite","thinkingLevel":"high","sessionFile":"/workspace/exp/out/sessions/2026-12-08T12-13-43-582Z_01a25592-f31e-7616-a016-919183b5918d.jsonl"}
+{"ts":"2026-12-08T12:15:41.657Z","step":"prompt","turn":5,"prompt":"Without using tools: Which function parses CSV? One word.","accepted":true}
+{"ts":"2026-12-08T12:15:52.105Z","step":"settled","turn":5}
+{"ts":"2026-12-08T12:16:12.124Z","step":"prompt","turn":6,"prompt":"Without using tools: Which function renders a report? One word.","accepted":true}
+{"ts":"2026-12-08T12:16:19.746Z","step":"settled","turn":6}
+{"ts":"2026-12-08T12:16:39.767Z","step":"set_thinking","level":"low","success":true}
+{"ts":"2026-12-08T12:16:39.768Z","step":"state","model":"google/gemini-3.5-flash-lite","thinkingLevel":"low","sessionFile":"/workspace/exp/out/sessions/2026-12-08T12-13-43-582Z_01a25592-f31e-7616-a016-919183b5918d.jsonl"}
+{"ts":"2026-12-08T12:16:39.772Z","step":"prompt","turn":7,"prompt":"Without using tools: Which discount kind uses minQty? One word.","accepted":true}
+{"ts":"2026-12-08T12:16:41.166Z","step":"settled","turn":7}
+{"ts":"2026-12-08T12:17:01.189Z","step":"prompt","turn":8,"prompt":"Without using tools: Which function groups by tag? One word.","accepted":true}
+{"ts":"2026-12-08T12:17:02.536Z","step":"settled","turn":8}
+{"ts":"2026-12-08T12:17:22.558Z","step":"set_thinking","level":"medium","success":true}
+{"ts":"2026-12-08T12:17:22.559Z","step":"state","model":"google/gemini-3.5-flash-lite","thinkingLevel":"medium","sessionFile":"/workspace/exp/out/sessions/2026-12-08T12-13-43-582Z_01a25592-f31e-7616-a016-919183b5918d.jsonl"}
+{"ts":"2026-12-08T12:17:22.561Z","step":"prompt","turn":9,"prompt":"Without using tools: What is the default lowStock threshold? Number only.","accepted":true}
+{"ts":"2026-12-08T12:17:23.584Z","step":"settled","turn":9}
+{"ts":"2026-12-08T12:17:43.607Z","step":"prompt","turn":10,"prompt":"Without using tools: Which function validates the sku? One word.","accepted":true}
+{"ts":"2026-12-08T12:17:44.839Z","step":"settled","turn":10}
+{"ts":"2026-12-08T12:18:04.863Z","step":"session_stats","data":{"sessionFile":"/workspace/exp/out/sessions/2026-12-08T12-13-43-582Z_01a25592-f31e-7616-a016-919183b5918d.jsonl","sessionId":"01a25592-f31e-7616-a016-919183b5918d","userMessages":10,"assistantMessages":15,"toolCalls":2,"toolResults":2,"totalMessages":28,"tokens":{"input":35153,"output":1399,"cacheRead":8026,"cacheWrite":0,"total":44578},"cost":0.014284179999999999,"contextUsage":{"tokens":4675,"contextWindow":1048576,"percent":0.4458427429199219}}}

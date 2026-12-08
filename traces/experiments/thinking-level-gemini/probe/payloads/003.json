@@ -1,0 +1,217 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "contents": [
+  {
+   "role": "user",
+   "parts": [
+    {
+     "text": "Read inventory.js and test/inventory.test.js, then summarize in 3 short bullets what the library does."
+    }
+   ]
+  },
+  {
+   "role": "model",
+   "parts": [
+    {
+     "functionCall": {
+      "name": "read",
+      "args": {
+       "limit": null,
+       "offset": 1,
+       "path": "inventory.js"
+      },
+      "id": "call_1010831383747328346"
+     },
+     "thoughtSignature": "EusCCugCAVjVB3urF2fba38cgT3EbhuvRAe1GGs2v6W7Jjuc/gSiBQro4J0oOBUVss24YqESUVXgc4KnZ15WX22trSvHlDpL93Fa4LDDakoi7/pg4vFn9E+kqnSQoq9F6H85ztZNENx4zF4d2A8WGJVZVOo3w7Z+ZgKcx6vizZzBGK+tpvmqq9ji/FFtkahGT8DDHHvc3drUgsUU0fuhUrRpJJ4L8xRbrchJfHNxeLQnXvCNxYIDvdz6A6NxaA1k88XJ1dbczRv7qfSFCgXi34wGAW8jUC/Lr59lmeE1iRMOCO6xeGULfOMBE7i25I577XyiwWbBfKAJZG+frqEwdiaQYd1OGJx43FEmyHq8cbcX5z2pFNLUJ3KOPYzU8F8voxlC5+KCmAPXZfZrCbonpkw7Y3de9URXlEW/SV6w+CVV+Jqf9dxEDqLINPdR3KCOitm/7YO4mMzvdzXwEm3Dhqx8Npd7vCwcF9hzcHwd"
+    },
+    {
+     "functionCall": {
+      "name": "read",
+      "args": {
+       "offset": 1,
+       "limit": null,
+       "path": "test/inventory.test.js"
+      },
+      "id": "call_1010831383747326617"
+     }
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "parts": [
+    {
+     "functionResponse": {
+      "name": "read",
+      "response": {
+       "output": "// Small inventory library used as the fixture repo for Pi cache experiments.\n\n/** Create an item record. Throws on invalid input. */\nexport function makeItem(sku, name, price, qty = 0, tags = []) {\n  if (typeof sku !== \"string\" || !/^[A-Z]{3}-\\d{4}$/.test(sku)) {\n    throw new Error(`invalid sku: ${sku}`);\n  }\n  if (typeof name !== \"string\" || name.trim() === \"\") throw new Error(\"name required\");\n  if (!Number.isFinite(price) || price < 0) throw new Error(\"price must be >= 0\");\n  if (!Number.isInteger(qty) || qty < 0) throw new Error(\"qty must be a non-negative integer\");\n  return { sku, name: name.trim(), price, qty, tags: [...new Set(tags.map((t) => t.toLowerCase()))] };\n}\n\n/** Add stock to an item; returns a new item. */\nexport function restock(item, amount) {\n  if (!Number.isInteger(amount) || amount <= 0) throw new Error(\"amount must be a positive integer\");\n  return { ...item, qty: item.qty + amount };\n}\n\n/** Remove stock; throws if not enough is available. */\nexport function sell(item, amount) {\n  if (!Number.isInteger(amount) || amount <= 0) throw new Error(\"amount must be a positive integer\");\n  if (amount > item.qty) throw new Error(`insufficient stock for ${item.sku}: have ${item.qty}, need ${amount}`);\n  return { ...item, qty: item.qty - amount };\n}\n\n/**\n * Apply a discount rule to an item's price.\n * Rules: { kind: \"percent\", value: 0..100 } | { kind: \"fixed\", value: >= 0 } | { kind: \"bulk\", minQty, percent }\n */\nexport function applyDiscount(item, rule, orderQty = 1) {\n  let price = item.price;\n  switch (rule?.kind) {\n    case \"percent\":\n      if (rule.value < 0 || rule.value > 100) throw new Error(\"percent out of range\");\n      price = price * (1 - rule.value / 100);\n      break;\n    case \"fixed\":\n      if (rule.value < 0) throw new Error(\"fixed discount must be >= 0\");\n      price = Math.max(0, price - rule.value);\n      break;\n    case \"bulk\":\n      if (orderQty >= rule.minQty) price = price * (1 - rule.percent / 100);\n      break;\n    case undefined:\n      break;\n    default:\n      throw new Error(`unknown discount kind: ${rule.kind}`);\n  }\n  return Math.round(price * 100) / 100;\n}\n\n/** Items whose quantity is at or below the threshold, sorted by qty then sku. */\nexport function lowStock(items, threshold = 5) {\n  return items\n    .filter((i) => i.qty <= threshold)\n    .sort((a, b) => a.qty - b.qty || a.sku.localeCompare(b.sku));\n}\n\n/** Group items by tag. Items without tags go under \"untagged\". */\nexport function groupByTag(items) {\n  const groups = new Map();\n  for (const item of items) {\n    const tags = item.tags.length ? item.tags : [\"untagged\"];\n    for (const tag of tags) {\n      if (!groups.has(tag)) groups.set(tag, []);\n      groups.get(tag).push(item.sku);\n    }\n  }\n  return Object.fromEntries([...groups.entries()].sort(([a], [b]) => a.localeCompare(b)));\n}\n\n/** Parse CSV lines \"sku,name,price,qty,tag1|tag2\" into items, collecting errors per line. */\nexport function parseCsv(text) {\n  const items = [];\n  const errors = [];\n  const lines = text.split(/\\r?\\n/).filter((l) => l.trim() !== \"\" && !l.startsWith(\"#\"));\n  lines.forEach((line, idx) => {\n    const [sku, name, price, qty, tags = \"\"] = line.split(\",\").map((s) => s.trim());\n    try {\n      items.push(makeItem(sku, name, Number(price), Number(qty), tags ? tags.split(\"|\") : []));\n    } catch (err) {\n      errors.push({ line: idx + 1, message: err.message });\n    }\n  });\n  return { items, errors };\n}\n\n/** Render a fixed-width text report of the inventory. */\nexport function report(items) {\n  const header = \"SKU       NAME                 PRICE     QTY\";\n  const rows = items.map(\n    (i) => `${i.sku.padEnd(10)}${i.name.slice(0, 20).padEnd(21)}${i.price.toFixed(2).padStart(8)}${String(i.qty).padStart(6)}`,\n  );\n  return [header, ...rows].join(\"\\n\");\n}\n"
+      },
+      "id": "call_1010831383747328346"
+     }
+    },
+    {
+     "functionResponse": {
+      "name": "read",
+      "response": {
+       "output": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { makeItem, restock, sell, applyDiscount, lowStock, groupByTag, parseCsv, report } from \"../inventory.js\";\n\nconst a = makeItem(\"ABC-0001\", \"Widget\", 10, 3, [\"Tools\", \"tools\", \"Metal\"]);\nconst b = makeItem(\"XYZ-0002\", \"Gadget\", 25.5, 12);\n\ntest(\"makeItem normalizes tags\", () => assert.deepEqual(a.tags, [\"tools\", \"metal\"]));\ntest(\"makeItem rejects bad sku\", () => assert.throws(() => makeItem(\"bad\", \"x\", 1)));\ntest(\"restock and sell\", () => assert.equal(sell(restock(a, 2), 4).qty, 1));\ntest(\"sell rejects oversell\", () => assert.throws(() => sell(a, 99)));\ntest(\"percent discount\", () => assert.equal(applyDiscount(a, { kind: \"percent\", value: 15 }), 8.5));\ntest(\"fixed discount floors at zero\", () => assert.equal(applyDiscount(a, { kind: \"fixed\", value: 50 }), 0));\ntest(\"bulk discount\", () => assert.equal(applyDiscount(b, { kind: \"bulk\", minQty: 10, percent: 10 }, 10), 22.95));\ntest(\"lowStock\", () => assert.deepEqual(lowStock([a, b]).map((i) => i.sku), [\"ABC-0001\"]));\ntest(\"groupByTag\", () => assert.deepEqual(groupByTag([a, b]), { metal: [\"ABC-0001\"], tools: [\"ABC-0001\"], untagged: [\"XYZ-0002\"] }));\ntest(\"parseCsv collects errors\", () => {\n  const { items, errors } = parseCsv(\"ABC-0003,Bolt,0.5,100,hw\\nbad,Nope,1,1\\n\");\n  assert.equal(items.length, 1);\n  assert.equal(errors[0].line, 2);\n});\ntest(\"report has header\", () => assert.match(report([a]), /^SKU/));\n"
+      },
+      "id": "call_1010831383747326617"
+     }
+    }
+   ]
+  }
+ ],
+ "config": {
+  "maxOutputTokens": 65536,
+  "systemInstruction": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /usr/local/lib/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /usr/local/lib/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /usr/local/lib/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/workspace/exp/repo\n</cwd>",
+  "tools": [
+   {
+    "functionDeclarations": [
+     {
+      "name": "read",
+      "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+      "parametersJsonSchema": {
+       "type": "object",
+       "required": [
+        "path",
+        "offset",
+        "limit"
+       ],
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to the file to read (relative or absolute)"
+        },
+        "offset": {
+         "anyOf": [
+          {
+           "type": "number",
+           "description": "Line number to start reading from (1-indexed)"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "limit": {
+         "anyOf": [
+          {
+           "type": "number",
+           "description": "Maximum number of lines to read"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     {
+      "name": "bash",
+      "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+      "parametersJsonSchema": {
+       "type": "object",
+       "required": [
+        "command",
+        "timeout"
+       ],
+       "properties": {
+        "command": {
+         "type": "string",
+         "description": "Shell command to execute"
+        },
+        "timeout": {
+         "anyOf": [
+          {
+           "type": "number",
+           "description": "Timeout in seconds (optional, no default timeout)"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     {
+      "name": "edit",
+      "description": "Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.",
+      "parametersJsonSchema": {
+       "type": "object",
+       "required": [
+        "path",
+        "edits"
+       ],
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to the file to edit (relative or absolute)"
+        },
+        "edits": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "required": [
+           "oldText",
+           "newText"
+          ],
+          "properties": {
+           "oldText": {
+            "type": "string",
+            "description": "Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call."
+           },
+           "newText": {
+            "type": "string",
+            "description": "Replacement text for this targeted edit."
+           }
+          },
+          "additionalProperties": false
+         },
+         "description": "One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead."
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     {
+      "name": "write",
+      "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+      "parametersJsonSchema": {
+       "type": "object",
+       "required": [
+        "path",
+        "content"
+       ],
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Path to the file to write (relative or absolute)"
+        },
+        "content": {
+         "type": "string",
+         "description": "Content to write to the file"
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    ]
+   }
+  ],
+  "toolConfig": {
+   "functionCallingConfig": {
+    "mode": "VALIDATED"
+   }
+  },
+  "automaticContinuation": false,
+  "thinkingConfig": {
+   "includeThoughts": true,
+   "thinkingLevel": "MEDIUM"
+  },
+  "abortSignal": {}
+ }
+}

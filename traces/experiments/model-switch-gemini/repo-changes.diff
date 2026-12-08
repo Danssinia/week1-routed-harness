@@ -1,0 +1,31 @@
+diff --git a/home/danssinia/Desktop/Essentials/Projects/TRP/week1-routed-harness/interim/world/inventory-repo/inventory.js b/./inventory.js
+index fa8eab9..5f58c53 100644
+--- a/home/danssinia/Desktop/Essentials/Projects/TRP/week1-routed-harness/interim/world/inventory-repo/inventory.js
++++ b/./inventory.js
+@@ -94,3 +94,9 @@ export function report(items) {
+   );
+   return [header, ...rows].join("\n");
+ }
++
++/** Sum of price * qty for all items, rounded to 2 decimal places. */
++export function totalValue(items) {
++  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
++  return Math.round(total * 100) / 100;
++}
+diff --git a/home/danssinia/Desktop/Essentials/Projects/TRP/week1-routed-harness/interim/world/inventory-repo/test/inventory.test.js b/./test/inventory.test.js
+index 21e90ab..f1de41a 100644
+--- a/home/danssinia/Desktop/Essentials/Projects/TRP/week1-routed-harness/interim/world/inventory-repo/test/inventory.test.js
++++ b/./test/inventory.test.js
+@@ -1,6 +1,6 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { makeItem, restock, sell, applyDiscount, lowStock, groupByTag, parseCsv, report } from "../inventory.js";
++import { makeItem, restock, sell, applyDiscount, lowStock, groupByTag, parseCsv, report, totalValue } from "../inventory.js";
+ 
+ const a = makeItem("ABC-0001", "Widget", 10, 3, ["Tools", "tools", "Metal"]);
+ const b = makeItem("XYZ-0002", "Gadget", 25.5, 12);
+@@ -20,3 +20,4 @@ test("parseCsv collects errors", () => {
+   assert.equal(errors[0].line, 2);
+ });
+ test("report has header", () => assert.match(report([a]), /^SKU/));
++test("totalValue", () => assert.equal(totalValue([a, b]), 336));

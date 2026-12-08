@@ -85,6 +85,8 @@ and `harbor agent schema pi` / `harbor agent auth pi`).
 
 Run: `docker/pi/run-pi.sh [pi args]`. It runs as user `node` (uid 1000), with `--cap-drop ALL`, `no-new-privileges`,
 pids/memory limits, `--env-file .env`, and only `./sandbox:/workspace` mounted.
+`PI_ENTRYPOINT=node docker/pi/run-pi.sh <script>` runs another program (e.g. the RPC experiment driver) in the same
+hardened container; `scripts/experiments/run-experiment.sh` uses this.
 
 ### Pi smoke test (sandbox container)
 
@@ -140,3 +142,42 @@ endpoint (`harbor-endpoint`, openai-completions) and should not hit this problem
 | Dataset | `swe-rebench/swe-rebench-leaderboard@sha256:ebe7444e…` (860 tasks) |
 | Model | `gemini-3.5-flash-lite` (Google AI Studio free tier) |
 | Docker | 29.6.2 |
+
+## Free-tier limits and SWE-rebench throughput (as of 2026-12-08)
+
+| Model | RPM | TPM (input) | RPD | Source |
+|---|---|---|---|---|
+| Gemini `gemini-3.5-flash-lite` | ? | **250,000** | ? | 429 body in the smoke run: `GenerateContentInputTokensPerModelPerMinute-FreeTier`, `quotaValue: 250000` |
+| Gemini `gemini-3.5-flash` | ? | ? | ? | not hit yet |
+| OpenRouter any `:free` model | **20** | n/a | **50** (<10 credits bought) / **1,000** (≥10 credits) | openrouter.ai/docs/api-reference/limits; our key: `is_free_tier: true`, limit 50 |
+
+- **Gemini numbers aren't in the docs any more.** `ai.google.dev/gemini-api/docs/rate-limits` now redirects to
+  `aistudio.google.com/docs/rate-limits`, which says per-model limits "can be viewed in Google AI Studio"
+  (aistudio.google.com/rate-limit, needs login). TODO: read RPM/RPD there and fill in the "?" cells.
+- Gemini rules from that page:
+  - limits are **per project** (not per key);
+  - RPD resets at **midnight Pacific**;
+  - **cached input tokens count 1:1 toward TPM**.
+- **Day boundaries:** OpenRouter's daily counter is per UTC day and lags by at least a few seconds (showed 0 used right after 2 requests).
+  Whether failed requests count toward it is undocumented.
+- **Gemini capacity today:** many `503 high demand` errors and 1–5 min response times on gemini-3.5-flash. Pi retries 3× (2/4/8 s)
+  and then gives up on that turn.
+
+### Rough tasks/day at concurrency 1
+
+Assumptions per SWE-rebench task:
+- **~50 LLM calls** (range 30–100). The smoke run made 24 calls in ~1 min of agent time before being cut off.
+- **Prompt tokens grow** from ~2k to 30k+ per call: roughly **0.5–1.5M input tokens per task** including cached tokens,
+  using a ~600k midpoint. The smoke run reached 298k in 24 calls.
+- **Plus 503 retries** on Gemini, which use up requests too.
+
+| Model | Binding limit | Estimate |
+|---|---|---|
+| OpenRouter `:free`, current account (50 RPD) | RPD | 50 / ~50 calls ≈ **1 task/day** (0–1; a task needing 100 calls won't finish) |
+| OpenRouter `:free` after buying ≥10 credits (1,000 RPD) | RPD | 1,000 / 50 ≈ **~20 tasks/day** (10–33). 20 RPM is not binding: Pi makes ~10–20 calls/min, so it is borderline only in bursts |
+| Gemini `gemini-3.5-flash-lite` free | TPM within a task; RPD (unknown) per day | TPM 250k/min: one task's agent loop reached ~300k tokens in its first minute, so expect **429s inside a task** unless calls are paced (~4 s/call at 20k-token prompts). Daily: **RPD / 50**; e.g. if RPD were 1,000 → ~20 tasks/day, if 250 → ~5. Fill in once RPD is known |
+| Gemini `gemini-3.5-flash` free | unknown, plus availability | Same formula; today the 503s and minutes-long calls make it impractical for benchmark runs |
+
+**Conclusion:** free tiers support smoke tests and plugin debugging (a handful of tasks per day), not a benchmark run.
+A meaningful SWE-rebench slice (e.g. 50 tasks × several routing configs) needs paid credits: OpenRouter ≥10 credits
+→ 1,000 RPD on `:free` models, or a paid Gemini tier.
