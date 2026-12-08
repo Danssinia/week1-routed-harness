@@ -164,6 +164,10 @@ components:
     premium_model: gemini-3.5-flash-lite
     rpm_per_key: 15
     tpm_per_key: 250000
+    economy_price: 30
+    standard_price: 30
+    premium_price: 30
+    output_price_multiple: 8
 - id: nvidia-provider
   use: software/llm-provider@1.0.0
   title: NVIDIA provider
@@ -178,6 +182,7 @@ components:
     standard_price: 5
     premium_price: 60
     output_price_multiple: 4
+    rpm_per_key: 120
 - id: usage-meter
   use: software/usage-meter@1.0.0
   title: Usage meter
@@ -427,6 +432,8 @@ context:
       - The free tier returns 503 at peak hours.
       - Free-tier limits are 15 requests and 250K input tokens a minute per project; Pi's long prompts hit the token
         limit first.
+      - List price $0.30 in / $2.50 out per million tokens (Vertex AI, global); output is modelled at 8x input ($2.40),
+        the nearest whole multiple.
     usage-meter:
       owner: finance
       purpose: Meters tokens, cached tokens and cost for every call, per key, and alerts on-call when the day's
@@ -443,3 +450,4 @@ context:
       - 'Lightning thinks a lot: several hundred reasoning tokens even for a one-line answer.'
       - Prices are modelled on hosted list prices (Ultra about 12x Lightning per token); NVIDIA publishes none for
         its own endpoints.
+      - 'The 120 requests a minute limit is a placeholder: NVIDIA publishes no rate limits for its build endpoints.'
