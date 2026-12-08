@@ -133,9 +133,9 @@ components:
     plan_rpm: 120
     processes: 4
     api_key: copperline-team
-    economy_model: gemini-flash-lite
-    standard_model: gemini-flash
-    premium_model: gemini-pro
+    economy_model: nvidia/nemotron-3.5-lightning-30b-a3b
+    standard_model: gemini-3.5-flash-lite
+    premium_model: nvidia/nemotron-3-ultra-550b-a55b
 - id: routing-policy
   use: builtin/knowledge_base@1
   title: Routing policy and runbook
@@ -159,21 +159,25 @@ components:
     col: 4
     row: 1
   props:
-    economy_model: gemini-flash-lite
-    standard_model: gemini-flash
-    premium_model: gemini-pro
-    rpm_per_key: 120
-- id: openrouter-provider
+    economy_model: gemini-3.5-flash-lite
+    standard_model: gemini-3.5-flash-lite
+    premium_model: gemini-3.5-flash-lite
+    rpm_per_key: 15
+    tpm_per_key: 250000
+- id: nvidia-provider
   use: software/llm-provider@1.0.0
-  title: OpenRouter provider
+  title: NVIDIA provider
   layout:
     col: 4
     row: 3
   props:
-    economy_model: gemini-flash-lite
-    standard_model: gemini-flash
-    premium_model: gemini-pro
-    rpm_per_key: 20
+    economy_model: nvidia/nemotron-3.5-lightning-30b-a3b
+    standard_model: nvidia/nemotron-3.5-lightning-30b-a3b
+    premium_model: nvidia/nemotron-3-ultra-550b-a55b
+    economy_price: 5
+    standard_price: 5
+    premium_price: 60
+    output_price_multiple: 4
 - id: usage-meter
   use: software/usage-meter@1.0.0
   title: Usage meter
@@ -316,7 +320,7 @@ components:
       owner: platform
       purpose: The platform on-call channel; budget alerts and provider status posts land here.
       quirks:
-      - The free tier returns 503 at peak hours; a few posts about it a day are normal.
+      - Gemini's free tier returns 503 at peak hours; a few posts about it a day are normal.
 connectors:
 - id: c-floor-router
   from: policy-floor.out
@@ -326,16 +330,16 @@ connectors:
   from: routing-plugin.requests_out
   to: gemini-provider.requests_in
   kind: query
-- id: c-router-openrouter
+- id: c-router-nvidia
   from: routing-plugin.requests_out
-  to: openrouter-provider.requests_in
+  to: nvidia-provider.requests_in
   kind: query
 - id: c-gemini-router
   from: gemini-provider.responses_out
   to: routing-plugin.responses_in
   kind: query
-- id: c-openrouter-router
-  from: openrouter-provider.responses_out
+- id: c-nvidia-router
+  from: nvidia-provider.responses_out
   to: routing-plugin.responses_in
   kind: query
 - id: c-router-pi
@@ -354,8 +358,8 @@ connectors:
   from: gemini-provider.usage_out
   to: usage-meter.usage_in
   kind: stream
-- id: c-openrouter-meter
-  from: openrouter-provider.usage_out
+- id: c-nvidia-meter
+  from: nvidia-provider.usage_out
   to: usage-meter.usage_in
   kind: stream
 - id: c-meter-chat
@@ -404,29 +408,25 @@ connectors:
   kind: batch
 context:
   description: Copperline's AI coding-agent platform. Engineers run coding tasks with the Pi agent; a routing plugin
-    picks the model and effort for every call (with a strong-model floor for payments/ and auth/ paths), sends it
-    to Gemini or, as fallback, OpenRouter, and meters tokens, cached tokens and cost. Hourly Harbor SWE-rebench
-    eval runs exercise the same path.
+    picks the model and effort for every call from a pool of NVIDIA Nemotron Ultra (strong), Nemotron Lightning
+    (cheap) and Google Gemini flash-lite, with a strong-model floor for payments/ and auth/ paths, and meters tokens,
+    cached tokens and cost. Hourly Harbor SWE-rebench eval runs exercise the same path.
   cards:
     routing-plugin:
       owner: tooling
-      purpose: 'Copperline''s routing plugin: picks the model tier and effort for every Pi call by policy, with
-        floors per path and one fallback, under the shared plan budget.'
+      purpose: 'Copperline''s routing plugin: picks the model and effort for every Pi call by policy. Cheap work
+        goes to Nemotron Lightning, everyday work to Gemini flash-lite, and payments/ and auth/ paths are floored
+        to Nemotron Ultra. One fallback, under the shared plan budget.'
       quirks:
-      - About a third of calls go to the economy tier on a normal day.
-      - Fallbacks to OpenRouter climb at peak hours.
+      - About a third of calls go to the cheapest tier on a normal day.
+      - Fallbacks between Gemini and NVIDIA climb at peak hours.
     gemini-provider:
       owner: platform
-      purpose: Gemini API, the primary provider for all three tiers on the team key.
-      quirks:
-      - Returns occasional 429s during eval bursts at :15.
-      - Cached input tokens are billed at a tenth of the input price.
-    openrouter-provider:
-      owner: platform
-      purpose: OpenRouter, the fallback provider on a free-tier key.
+      purpose: Google Gemini API serving gemini-3.5-flash-lite, the everyday model, on the AI Studio free tier.
       quirks:
       - The free tier returns 503 at peak hours.
-      - 'Low rate limit: 20 requests a minute.'
+      - Free-tier limits are 15 requests and 250K input tokens a minute per project; Pi's long prompts hit the token
+        limit first.
     usage-meter:
       owner: finance
       purpose: Meters tokens, cached tokens and cost for every call, per key, and alerts on-call when the day's
@@ -434,3 +434,12 @@ context:
       quirks:
       - Cache hit rate dips after idle gaps.
       - Spend resets at midnight UTC.
+    nvidia-provider:
+      owner: platform
+      purpose: NVIDIA build (NIM) API serving Nemotron Ultra, the strong model, and Nemotron Lightning, the cheap
+        model, on trial credits.
+      quirks:
+      - No rate-limit headers on responses, so remaining quota can't be read from a reply.
+      - 'Lightning thinks a lot: several hundred reasoning tokens even for a one-line answer.'
+      - Prices are modelled on hosted list prices (Ultra about 12x Lightning per token); NVIDIA publishes none for
+        its own endpoints.
