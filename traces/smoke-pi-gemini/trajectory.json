@@ -1,0 +1,1175 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a25572-9e0f-715b-967e-20b10c3956fc",
+  "agent": {
+    "name": "pi",
+    "version": "1.7.0",
+    "model_name": "google/gemini-3.5-flash-lite"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-08T11:38:24.765Z",
+      "source": "user",
+      "message": "[Bug]: Connection to gemini-2.5-flash-image-preview failed\n\n\n### What happened?\n\nAfter I added the gemini-2.5-flash-image-preview model to the Vertex provider, a 400 error occurred when testing the connection\n\n<img width=\"3192\" height=\"1228\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/e62b98e7-604c-4abf-9e37-55a448d1e545\" />\n\n```\nlitellm.BadRequestError: VertexAIException BadRequestError - {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The request is not supported by this model.\",\n    \"status\": \"INVALID_ARGUMENT\"\n  }\n}\n\nstack trace: Traceback (most recent call last):\n  File \"/usr/lib/python3.13/site-packages/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py\", line 1697, in async_completion\n    response = await client.post(\n               ^^^^^^^^^^^^^^^^^^\n        api_base, headers=headers, json=cast(dict, request_body)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )  # type: ignore\n    ^\n  File \"/usr/lib/python3.13/site-packages/litellm/litellm_core_utils/logging_utils.py\", line 190, in async_wrapper\n    result = await func(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/site-packages/litellm/llms/custom_httpx/http_handler.py\", line 324, in post\n    raise e\n  File \"/usr/lib/python3.13/site-packages/litellm/llms/custom_httpx/http_handler.py\", line 280, in post\n    response.raise_for_status()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/site-packages/httpx/_models.py\", line 829, in raise_for_status\n    raise HTTPStatusErro\n\n```\n\nCan anyone tell me why this happens?\n\n\n\n### Relevant log output\n\n```shell\n\n```\n\n### Are you a ML Ops Team?\n\nNo\n\n### What LiteLLM version are you on ?\n\n1.76.0\n\n### Twitter / LinkedIn details\n\n_No response_\n\n### Relevant log output\n\n```shell\n\n```\n\n### Are you a ML Ops Team?\n\nNo\n\n### What LiteLLM version are you on ?\n\n1.76.0 \n\n### Twitter / LinkedIn details\n\n_No response_",
+      "extra": {
+        "pi_event_id": "36f8d4d2",
+        "pi_parent_id": "222f11ff"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-08T11:38:26.190Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_3950282237457793392",
+          "function_name": "bash",
+          "arguments": {
+            "timeout": 30,
+            "command": "git status; pwd; ls -la"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_3950282237457793392",
+            "content": "fatal: not a git repository (or any of the parent directories): .git\n/\ntotal 80\ndrwxr-xr-x   1 root root 4096 Dec  8 11:37 .\ndrwxr-xr-x   1 root root 4096 Dec  8 11:37 ..\n-rwxr-xr-x   1 root root    0 Dec  8 11:37 .dockerenv\n-rw-r--r--   1 root root  247 Feb 23  2026 .env\nlrwxrwxrwx   1 root root    7 Aug 12  2024 bin -> usr/bin\ndrwxr-xr-x   2 root root 4096 Mar 29  2024 boot\ndrwxr-xr-x   5 root root  340 Dec  8 11:37 dev\ndrwxr-xr-x   1 root root 4096 Dec  8 11:37 etc\ndrwxr-xr-x   2 root root 4096 Mar 29  2024 home\ndrwxr-xr-x   2 root root 4096 Dec  8 11:37 installed-agent\n-rw-rw-rw-   1 root root 1938 Feb 23  2026 issue.md\nlrwxrwxrwx   1 root root    7 Aug 12  2024 lib -> usr/lib\nlrwxrwxrwx   1 root root    9 Aug 12  2024 lib64 -> usr/lib64\ndrwxr-xr-x   1 root root 4096 Dec  8 11:37 logs\ndrwxr-xr-x   2 root root 4096 Aug 12  2024 media\ndrwxr-xr-x   2 root root 4096 Aug 12  2024 mnt\ndrwxr-xr-x   1 root root 4096 Feb 23  2026 opt\ndr-xr-xr-x 411 root root    0 Dec  8 11:37 proc\ndrwx------   1 root root 4096 Dec  8 11:38 root\ndrwxr-xr-x   1 root root 4096 Feb 23  2026 run\nlrwxrwxrwx   1 root root    8 Aug 12  2024 sbin -> usr/sbin\ndrwxr-xr-x   2 root root 4096 Aug 12  2024 srv\ndr-xr-xr-x  13 root root    0 Dec  8 11:37 sys\ndrwxr-xr-x  19 root root 4096 Feb 23  2026 testbed\ndrwxrwxrwt   1 root root 4096 Dec  8 11:37 tmp\ndrwxr-xr-x   1 root root 4096 Jan  1  1970 usr\ndrwxr-xr-x   1 root root 4096 Jan  1  1970 var",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1969,
+        "completion_tokens": 56,
+        "cached_tokens": 0,
+        "cost_usd": 0.0007306999999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 30,
+          "pi_total_tokens": 2025
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "fedd4d24",
+        "pi_parent_id": "36f8d4d2",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "MewXa5bSIamznsEP4qqQiAo",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-08T11:38:27.393Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_15964452753665365174",
+          "function_name": "read",
+          "arguments": {
+            "offset": 1,
+            "path": "/issue.md",
+            "limit": 100
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_15964452753665365174",
+            "content": "### [Bug]: Connection to gemini-2.5-flash-image-preview failed\n\n\n### What happened?\n\nAfter I added the gemini-2.5-flash-image-preview model to the Vertex provider, a 400 error occurred when testing the connection\n\n<img width=\"3192\" height=\"1228\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/e62b98e7-604c-4abf-9e37-55a448d1e545\" />\n\n```\nlitellm.BadRequestError: VertexAIException BadRequestError - {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The request is not supported by this model.\",\n    \"status\": \"INVALID_ARGUMENT\"\n  }\n}\n\nstack trace: Traceback (most recent call last):\n  File \"/usr/lib/python3.13/site-packages/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py\", line 1697, in async_completion\n    response = await client.post(\n               ^^^^^^^^^^^^^^^^^^\n        api_base, headers=headers, json=cast(dict, request_body)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )  # type: ignore\n    ^\n  File \"/usr/lib/python3.13/site-packages/litellm/litellm_core_utils/logging_utils.py\", line 190, in async_wrapper\n    result = await func(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/site-packages/litellm/llms/custom_httpx/http_handler.py\", line 324, in post\n    raise e\n  File \"/usr/lib/python3.13/site-packages/litellm/llms/custom_httpx/http_handler.py\", line 280, in post\n    response.raise_for_status()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/site-packages/httpx/_models.py\", line 829, in raise_for_status\n    raise HTTPStatusErro\n\n```\n\nCan anyone tell me why this happens?\n\n\n\n### Relevant log output\n\n```shell\n\n```\n\n### Are you a ML Ops Team?\n\nNo\n\n### What LiteLLM version are you on ?\n\n1.76.0\n\n### Twitter / LinkedIn details\n\n_No response_\n\n### Relevant log output\n\n```shell\n\n```\n\n### Are you a ML Ops Team?\n\nNo\n\n### What LiteLLM version are you on ?\n\n1.76.0 \n\n### Twitter / LinkedIn details\n\n_No response_",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2764,
+        "completion_tokens": 52,
+        "cached_tokens": 0,
+        "cost_usd": 0.0009592,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 25,
+          "pi_total_tokens": 2816
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "55945a86",
+        "pi_parent_id": "8b538215",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "MuwXa4i-KM2IxN8Po4_k0AY",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-08T11:38:28.167Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_4560611539158231822",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && git status; ls -la",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_4560611539158231822",
+            "content": "Not currently on any branch.\nnothing to commit, working tree clean\ntotal 1836\ndrwxr-xr-x  1 root root   4096 Feb 23  2026 .\ndrwxr-xr-x  1 root root   4096 Dec  8 11:37 ..\ndrwxr-xr-x  2 root root   4096 Feb 23  2026 .circleci\ndrwxr-xr-x  2 root root   4096 Feb 23  2026 .devcontainer\n-rw-r--r--  1 root root    109 Feb 23  2026 .dockerignore\n-rw-r--r--  1 root root    624 Feb 23  2026 .env.example\n-rw-r--r--  1 root root   1477 Feb 23  2026 .flake8\ndrwxr-xr-x  1 root root   4096 Dec  8 11:38 .git\n-rw-r--r--  1 root root    386 Feb 23  2026 .git-blame-ignore-revs\n-rw-r--r--  1 root root     25 Feb 23  2026 .gitattributes\ndrwxr-xr-x  6 root root   4096 Feb 23  2026 .github\n-rw-r--r--  1 root root   2544 Feb 23  2026 .gitignore\n-rw-r--r--  1 root root   1309 Feb 23  2026 .pre-commit-config.yaml\n-rw-r--r--  1 root root   5311 Feb 23  2026 AGENTS.md\n-rw-r--r--  1 root root   3685 Feb 23  2026 CLAUDE.md\n-rw-r--r--  1 root root   7905 Feb 23  2026 CONTRIBUTING.md\n-rw-r--r--  1 root root   2264 Feb 23  2026 Dockerfile\n-rw-r--r--  1 root root   3663 Feb 23  2026 GEMINI.md\n-rw-r--r--  1 root root   1419 Feb 23  2026 LICENSE\n-rw-r--r--  1 root root   4045 Feb 23  2026 Makefile\n-rw-r--r--  1 root root  38959 Feb 23  2026 README.md\ndrwxr-xr-x  2 root root   4096 Feb 23  2026 ci_cd\n-rw-r--r--  1 root root    791 Feb 23  2026 codecov.yaml\ndrwxr-xr-x 11 root root   4096 Feb 23  2026 cookbook\ndrwxr-xr-x  2 root root   4096 Feb 23  2026 db_scripts\ndrwxr-xr-x  5 root root   4096 Feb 23  2026 deploy\ndrwxr-xr-x  4 root root   4096 Feb 23  2026 docker\n-rw-r--r--  1 root root   2377 Feb 23  2026 docker-compose.yml\ndrwxr-xr-x  3 root root   4096 Feb 23  2026 docs\ndrwxr-xr-x  7 root root   4096 Feb 23  2026 enterprise\n-rw-r--r--  1 root root   3700 Feb 23  2026 index.yaml\ndrwxr-xr-x 27 root root   4096 Feb 23  2026 litellm\ndrwxr-xr-x  4 root root   4096 Feb 23  2026 litellm-js\ndrwxr-xr-x  5 root root   4096 Feb 23  2026 litellm-proxy-extras\n-rw-r--r--  1 root root    753 Feb 23  2026 mcp_servers.json\n-rw-r--r--  1 root root 759211 Feb 23  2026 model_prices_and_context_window.json\n-rw-r--r--  1 root root 302068 Feb 23  2026 package-lock.json\n-rw-r--r--  1 root root    313 Feb 23  2026 package.json\n-rw-r--r--  1 root root 528587 Feb 23  2026 poetry.lock\n-rw-r--r--  1 root root    175 Feb 23  2026 prometheus.yml\n-rw-r--r--  1 root root   8037 Feb 23  2026 proxy_server_config.yaml\n-rw-r--r--  1 root root   4471 Feb 23  2026 pyproject.toml\n-rw-r--r--  1 root root    177 Feb 23  2026 pyrightconfig.json\n-rw-r--r--  1 root root    256 Feb 23  2026 render.yaml\n-rw-r--r--  1 root root   2574 Feb 23  2026 requirements.txt\n-rw-r--r--  1 root root    595 Feb 23  2026 ruff.toml\n-rw-r--r--  1 root root  21129 Feb 23  2026 schema.prisma\ndrwxr-xr-x  2 root root   4096 Feb 23  2026 scripts\n-rw-r--r--  1 root root   1708 Feb 23  2026 security.md\n-rw-r--r--  1 root root   4026 Feb 23  2026 test_bulk_update_all_users.py\n-rw-r--r--  1 root root   3495 Feb 23  2026 test_profile_mock_response.py.lprof\ndrwxr-xr-x 35 root root   4096 Feb 23  2026 tests\ndrwxr-xr-x  3 root root   4096 Feb 23  2026 ui",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 3485,
+        "completion_tokens": 55,
+        "cached_tokens": 0,
+        "cost_usd": 0.001183,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 26,
+          "pi_total_tokens": 3540
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "7972fef5",
+        "pi_parent_id": "bec959c3",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "M-wXa9D8J8L_nsEP5_S4gQc",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-08T11:38:30.457Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "cf248416",
+        "pi_parent_id": "2bdb5240",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-08T11:38:33.600Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "56112c27",
+        "pi_parent_id": "5abef2d5",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-08T11:38:39.315Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_6764370310167975390",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && git grep -i \"gemini\" litellm/",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_6764370310167975390",
+            "content": "litellm/proxy/_super_secret_config.yaml:# - model_name: gemini-1.5-flash-gemini\nlitellm/proxy/_super_secret_config.yaml:#     model: vertex_ai_beta/gemini-1.5-flash\nlitellm/proxy/_super_secret_config.yaml:#     api_base: https://gateway.ai.cloudflare.com/v1/fa4cdcab1f32b95ca3b53fd36043d691/test/google-vertex-ai/v1/projects/adroit-crow-413218/locations/us-central1/publishers/google/models/gemini-1.5-flash\nlitellm/proxy/_types.py:        \"/gemini\",\nlitellm/proxy/auth/model_checks.py:        ## CHECK IF PARTIAL FILTER e.g. `gemini-*`\nlitellm/proxy/auth/route_checks.py:        route='/openai/deployments/vertex_ai/gemini-1.5-flash/chat/completions'\nlitellm/proxy/openai_files_endpoints/common_utils.py:    unified_file_id = \"litellm_proxy:application/octet-stream;unified_id,c4843482-b176-4901-8292-7523fd0f2c6e;target_model_names,gpt-4o-mini,gemini-2.0-flash\"\nlitellm/proxy/openai_files_endpoints/common_utils.py:    returns: [\"gpt-4o-mini\", \"gemini-2.0-flash\"]\nlitellm/proxy/pass_through_endpoints/llm_passthrough_endpoints.py:    \"/gemini/{endpoint:path}\",\nlitellm/proxy/pass_through_endpoints/llm_passthrough_endpoints.py:async def gemini_proxy_route(\nlitellm/proxy/pass_through_endpoints/llm_passthrough_endpoints.py:        os.getenv(\"GEMINI_API_BASE\") or \"https://generativelanguage.googleapis.com\"\nlitellm/proxy/pass_through_endpoints/llm_passthrough_endpoints.py:    gemini_api_key: Optional[str] = passthrough_endpoint_router.get_credentials(\nlitellm/proxy/pass_through_endpoints/llm_passthrough_endpoints.py:        custom_llm_provider=\"gemini\",\nlitellm/proxy/pass_through_endpoints/llm_passthrough_endpoints.py:    if gemini_api_key is None:\nlitellm/proxy/pass_through_endpoints/llm_passthrough_endpoints.py:            \"Required 'GEMINI_API_KEY'/'GOOGLE_API_KEY' in environment to make pass-through calls to Google AI Studio.\"\nlitellm/proxy/pass_through_endpoints/llm_passthrough_endpoints.py:    merged_params.update({\"key\": gemini_api_key})\nlitellm/proxy/pass_through_endpoints/llm_passthrough_endpoints.py:            gemini_api_key=None,\nlitellm/proxy/pass_through_endpoints/llm_provider_handlers/vertex_passthrough_logging_handler.py:from litellm.llms.vertex_ai.gemini.vertex_and_google_ai_studio_gemini import (\nlitellm/proxy/pass_through_endpoints/llm_provider_handlers/vertex_passthrough_logging_handler.py:            instance_of_vertex_llm = litellm.VertexGeminiConfig()\nlitellm/proxy/pass_through_endpoints/llm_provider_handlers/vertex_passthrough_logging_handler.py:            return litellm.LlmProviders.GEMINI.value\nlitellm/proxy/proxy_server.py:        if \"gemini\" in request_model.lower() and (\nlitellm/proxy/proxy_server.py:            media_type = \"audio/wav\"  # Gemini TTS returns WAV format after conversion\nlitellm/router.py:        # Gemini Native routes\nlitellm/types/files.py:# Accepted file types for GEMINI 1.5 through Vertex AI\nlitellm/types/files.py:# https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/send-multimodal-prompts#gemini-send-multimodal-samples-images-nodejs\nlitellm/types/files.py:GEMINI_1_5_ACCEPTED_FILE_TYPES: Set[FileType] = {\nlitellm/types/files.py:def is_gemini_1_5_accepted_file_type(file_type: FileType) -> bool:\nlitellm/types/files.py:    return file_type in GEMINI_1_5_ACCEPTED_FILE_TYPES\nlitellm/types/llms/gemini.py:class GeminiFilesState(Enum):\nlitellm/types/llms/gemini.py:class GeminiFilesSource(Enum):\nlitellm/types/llms/gemini.py:class GeminiCreateFilesResponseObject(TypedDict):\nlitellm/types/llms/gemini.py:    state: GeminiFilesState\nlitellm/types/llms/gemini.py:    source: GeminiFilesSource\nlitellm/types/llms/gemini.py:class GeminiImageGenerationInstance(TypedDict):\nlitellm/types/llms/gemini.py:    \"\"\"Instance data for Gemini image generation request\"\"\"\nlitellm/types/llms/gemini.py:class GeminiImageGenerationParameters(BaseModel):\nlitellm/types/llms/gemini.py:    \"\"\"Parameters for Gemini image generation request\"\"\"\nlitellm/types/llms/gemini.py:class GeminiImageGenerationRequest(BaseModel):\nlitellm/types/llms/gemini.py:    \"\"\"Complete request body for Gemini image generation\"\"\"\nlitellm/types/llms/gemini.py:    instances: List[GeminiImageGenerationInstance]\nlitellm/types/llms/gemini.py:    parameters: GeminiImageGenerationParameters\nlitellm/types/llms/gemini.py:class GeminiGeneratedImage(TypedDict):\nlitellm/types/llms/gemini.py:    \"\"\"Individual generated image data from Gemini response\"\"\"\nlitellm/types/llms/gemini.py:class GeminiImageGenerationPrediction(TypedDict):\nlitellm/types/llms/gemini.py:    generatedImages: List[GeminiGeneratedImage]\nlitellm/types/llms/gemini.py:class GeminiImageGenerationResponse(TypedDict):\nlitellm/types/llms/gemini.py:    \"\"\"Complete response body from Gemini image generation API\"\"\"\nlitellm/types/llms/gemini.py:    predictions: List[GeminiImageGenerationPrediction]\nlitellm/types/llms/vertex_ai.py:class GeminiThinkingConfig(TypedDict, total=False):\nlitellm/types/llms/vertex_ai.py:GeminiResponseModalities = Literal[\"TEXT\", \"IMAGE\", \"AUDIO\", \"VIDEO\"]\nlitellm/types/llms/vertex_ai.py:    responseModalities: List[GeminiResponseModalities]\nlitellm/types/llms/vertex_ai.py:    thinkingConfig: GeminiThinkingConfig\nlitellm/types/utils.py:    ]  # only for vertex ai gemini-2.5-pro models\nlitellm/types/utils.py:    ]  # only for vertex ai gemini-2.5-pro models\nlitellm/types/utils.py:    GEMINI = \"gemini\"\nlitellm/utils.py:import litellm.llms.gemini\nlitellm/utils.py:    elif custom_llm_provider == \"vertex_ai\" or custom_llm_provider == \"gemini\":\nlitellm/utils.py:    clean out 'additionalProperties = False'. Causes vertexai/gemini OpenAI API Schema errors - https://github.com/langchain-ai/langchainjs/issues/5240\nlitellm/utils.py:        ):  # clean out 'additionalProperties = False'. Causes vertexai/gemini OpenAI API Schema errors - https://github.com/langchain-ai/langchainjs/issues/5240\nlitellm/utils.py:        optional_params = litellm.VertexGeminiConfig().map_openai_params(\nlitellm/utils.py:    elif custom_llm_provider == \"gemini\":\nlitellm/utils.py:        optional_params = litellm.GoogleAIStudioGeminiConfig().map_openai_params(\nlitellm/utils.py:        custom_llm_provider == \"vertex_ai\" and \"gemini\" in model\nlitellm/utils.py:        optional_params = litellm.VertexGeminiConfig().map_openai_params(\nlitellm/utils.py:        custom_llm_provider == \"vertex_ai\" or custom_llm_provider == \"gemini\"\nlitellm/utils.py:            2. 'model' in litellm.model_cost. Checks \"gemini-1.5-pro-002\" in  litellm.model_cost if model=\"gemini-1.5-pro-002\" and custom_llm_provider=None\nlitellm/utils.py:            3. 'combined_stripped_model_name' in litellm.model_cost. Checks if 'gemini/gemini-1.5-flash' in model map, if 'gemini/gemini-1.5-flash-001' given.\nlitellm/utils.py:        elif custom_llm_provider == \"gemini\":\nlitellm/utils.py:            if (\"GOOGLE_API_KEY\" in os.environ) or (\"GEMINI_API_KEY\" in os.environ):\nlitellm/utils.py:                missing_keys.append(\"GEMINI_API_KEY\")\nlitellm/utils.py:    Used for anthropic/gemini context caching.\nlitellm/utils.py:            return litellm.VertexGeminiConfig()\nlitellm/utils.py:            if \"gemini\" in model:\nlitellm/utils.py:                return litellm.VertexGeminiConfig()\nlitellm/utils.py:        elif litellm.LlmProviders.GEMINI == provider:\nlitellm/utils.py:            return litellm.GoogleAIStudioGeminiConfig()\nlitellm/utils.py:        elif LlmProviders.GEMINI == provider:\nlitellm/utils.py:            return litellm.GeminiModelInfo()\nlitellm/utils.py:        if LlmProviders.GEMINI == provider:\nlitellm/utils.py:            from litellm.llms.gemini.files.transformation import (\nlitellm/utils.py:        elif LlmProviders.GEMINI == provider:\nlitellm/utils.py:            from litellm.llms.gemini.image_generation import (\nlitellm/utils.py:                get_gemini_image_generation_config,\nlitellm/utils.py:            return get_gemini_image_generation_config(model)\nlitellm/utils.py:        if LlmProviders.GEMINI == provider:\nlitellm/utils.py:            from litellm.llms.gemini.realtime.transformation import GeminiRealtimeConfig\nlitellm/utils.py:            return GeminiRealtimeConfig()\nlitellm/utils.py:        if litellm.LlmProviders.GEMINI == provider:\nlitellm/utils.py:            from litellm.llms.gemini.google_genai.transformation import (\nlitellm/utils.py:            # This is for Vertex `gemini` models\n\n[Showing lines 694-783 of 783 (50.0KB limit). Full output: /tmp/pi-bash-854b52af4ed169ec.log]",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 5128,
+        "completion_tokens": 111,
+        "cached_tokens": 0,
+        "cost_usd": 0.0018158999999999998,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 76,
+          "pi_total_tokens": 5239
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "6e728bbd",
+        "pi_parent_id": "a5ddb9f9",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "PuwXa-6DHfqYvdIP5oXpiAc",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-08T11:38:40.697Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_13023161896743727095",
+          "function_name": "bash",
+          "arguments": {
+            "timeout": 30,
+            "command": "cd /testbed && git grep -i \"preview\" litellm/"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_13023161896743727095",
+            "content": "litellm/proxy/_super_secret_config.yaml:    api_version: 2024-02-15-preview\nlitellm/proxy/_super_secret_config.yaml:    api_version: 2024-02-15-preview\nlitellm/proxy/_super_secret_config.yaml:- model_name: gpt-4-turbo-preview\nlitellm/proxy/_super_secret_config.yaml:    api_version: 2024-02-15-preview\nlitellm/proxy/_types.py:            \"gpt-4-1106-preview\",\nlitellm/proxy/auth/auth_checks.py:    - `team_model_aliases={\"o-3\": \"o3-preview\"}`\nlitellm/proxy/example_config_yaml/_health_check_test_config.yaml:      api_version: \"2023-07-01-preview\"\nlitellm/proxy/example_config_yaml/oai_misc_config.yaml:    api_version: \"2024-05-01-preview\"\nlitellm/proxy/example_config_yaml/oai_misc_config.yaml:    api_version: \"2024-05-01-preview\"\nlitellm/proxy/hooks/model_max_budget_limiter.py:            # if \"/\" in model, remove first part before \"/\" - eg. openai/o1-preview -> o1-preview\nlitellm/proxy/proxy_cli.py:    default=\"2024-07-01-preview\",\nlitellm/proxy/proxy_server.py:            \"tts\" in request_model.lower() or \"preview-tts\" in request_model.lower()\nlitellm/realtime_api/main.py:            api_version=\"2024-10-01-preview\",\nlitellm/realtime_api/main.py:            api_version=api_version or \"2024-10-01-preview\",\nlitellm/responses/litellm_completion_transformation/transformation.py:            elif tool.get(\"type\") == \"web_search_preview\" or tool.get(\"type\") == \"web_search\":\nlitellm/types/llms/openai.py:    type: Required[Union[Literal[\"computer_use_preview\"], str]]\n\n\n[Showing lines 215-230 of 230 (50.0KB limit). Full output: /tmp/pi-bash-f8d61db7c8a90881.log]",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 8120,
+        "completion_tokens": 111,
+        "cached_tokens": 4050,
+        "cost_usd": 0.00162,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 77,
+          "pi_total_tokens": 8231
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "b54a5298",
+        "pi_parent_id": "e200c4ee",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "P-wXa67NO-K5kdUPwPiskQQ",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-08T11:38:42.290Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_8340076003819531821",
+          "function_name": "bash",
+          "arguments": {
+            "timeout": 30,
+            "command": "cd /testbed && git grep -i \"test_connection\" litellm/"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_8340076003819531821",
+            "content": "litellm/proxy/client/README.md:    uri=\"/health/test_connection\",\nlitellm/proxy/client/cli/README.md:litellm-proxy http request GET /health/test_connection -H \"X-Custom-Header:value\"\nlitellm/proxy/client/cli/commands/http.py:        litellm http request GET /health/test_connection -H \"X-Custom-Header:value\"\nlitellm/proxy/client/http_client.py:            >>> client.http.request(\"POST\", \"/health/test_connection\", json={\nlitellm/proxy/health_endpoints/_health_endpoints.py:    \"/health/test_connection\",\nlitellm/proxy/health_endpoints/_health_endpoints.py:    curl -X POST 'http://localhost:4000/health/test_connection' \\\\\n\n[Showing lines 5-10 of 10 (50.0KB limit). Full output: /tmp/pi-bash-ea7d9a86091d02e0.log]",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 8863,
+        "completion_tokens": 87,
+        "cached_tokens": 6074,
+        "cost_usd": 0.0012364199999999998,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 51,
+          "pi_total_tokens": 8950
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "3632d238",
+        "pi_parent_id": "6d1d1eeb",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "QewXa5_eJMasxN8P1bLS8Q8",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-08T11:38:43.554Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_14144616105051299767",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls -la litellm/proxy/health_endpoints/",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_14144616105051299767",
+            "content": "total 48\ndrwxr-xr-x  2 root root  4096 Feb 23  2026 .\ndrwxr-xr-x 37 root root  4096 Feb 23  2026 ..\n-rw-r--r--  1 root root 34615 Feb 23  2026 _health_endpoints.py\n-rw-r--r--  1 root root   264 Feb 23  2026 health_app_factory.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 9210,
+        "completion_tokens": 85,
+        "cached_tokens": 6070,
+        "cost_usd": 0.0013365999999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 49,
+          "pi_total_tokens": 9295
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "1bc8cf5c",
+        "pi_parent_id": "287f1f00",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "QuwXa4CwNrOynsEP_sqVqAY",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-08T11:38:44.842Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_3565162062374111592",
+          "function_name": "bash",
+          "arguments": {
+            "timeout": 30,
+            "command": "cd /testbed && git grep -n \"test_connection\" litellm/proxy/health_endpoints/_health_endpoints.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_3565162062374111592",
+            "content": "litellm/proxy/health_endpoints/_health_endpoints.py:849:    \"/health/test_connection\",\nlitellm/proxy/health_endpoints/_health_endpoints.py:886:    curl -X POST 'http://localhost:4000/health/test_connection' \\\\",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 9429,
+        "completion_tokens": 125,
+        "cached_tokens": 6065,
+        "cost_usd": 0.00150365,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 78,
+          "pi_total_tokens": 9554
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "5d8dc74c",
+        "pi_parent_id": "8e1dcfff",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "ROwXa9u8BZWG28oP4pXLuQc",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-08T11:38:46.000Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_12274223730713453277",
+          "function_name": "read",
+          "arguments": {
+            "path": "litellm/proxy/health_endpoints/_health_endpoints.py",
+            "offset": 840,
+            "limit": 250
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_12274223730713453277",
+            "content": "ENOENT: no such file or directory, access '/litellm/proxy/health_endpoints/_health_endpoints.py'",
+            "extra": {
+              "tool_name": "read",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 9637,
+        "completion_tokens": 73,
+        "cached_tokens": 6060,
+        "cost_usd": 0.0014374,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 33,
+          "pi_total_tokens": 9710
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "eb754ea0",
+        "pi_parent_id": "a8990ffa",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "RewXa6TuF77_vdIP7Lrw0AI",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-08T11:38:47.228Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_16461707104063665299",
+          "function_name": "read",
+          "arguments": {
+            "offset": 840,
+            "path": "/testbed/litellm/proxy/health_endpoints/_health_endpoints.py",
+            "limit": 250
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_16461707104063665299",
+            "content": "response_headers = {\n        \"Allow\": \"GET, OPTIONS\",\n        \"Access-Control-Allow-Methods\": \"GET, OPTIONS\",\n        \"Access-Control-Allow-Headers\": \"*\",\n    }\n    return Response(headers=response_headers, status_code=200)\n\n\n@router.post(\n    \"/health/test_connection\",\n    tags=[\"health\"],\n    dependencies=[Depends(user_api_key_auth)],\n)\nasync def test_model_connection(\n    request: Request,\n    mode: Optional[\n        Literal[\n            \"chat\",\n            \"completion\",\n            \"embedding\",\n            \"audio_speech\",\n            \"audio_transcription\",\n            \"image_generation\",\n            \"batch\",\n            \"rerank\",\n            \"realtime\",\n        ]\n    ] = fastapi.Body(\"chat\", description=\"The mode to test the model with\"),\n    litellm_params: Dict = fastapi.Body(\n        None,\n        description=\"Parameters for litellm.completion, litellm.embedding for the health check\",\n    ),\n    model_info: Dict = fastapi.Body(\n        None,\n        description=\"Model info for the health check\",\n    ),\n    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),\n):\n    \"\"\"\n    Test a direct connection to a specific model.\n    \n    This endpoint allows you to verify if your proxy can successfully connect to a specific model.\n    It's useful for troubleshooting model connectivity issues without going through the full proxy routing.\n    \n    Example:\n    ```bash\n    curl -X POST 'http://localhost:4000/health/test_connection' \\\\\n      -H 'Authorization: Bearer sk-1234' \\\\\n      -H 'Content-Type: application/json' \\\\\n      -d '{\n        \"litellm_params\": {\n            \"model\": \"gpt-4\",\n            \"custom_llm_provider\": \"azure_ai\",\n            \"litellm_credential_name\": null,\n            \"api_key\": \"6xxxxxxx\",\n            \"api_base\": \"https://litellm8397336933.openai.azure.com/openai/deployments/gpt-4o/chat/completions?api-version=2024-10-21\",\n        },\n        \"mode\": \"chat\"\n      }'\n    ```\n    \n    Returns:\n        dict: A dictionary containing the health check result with either success information or error details.\n    \"\"\"\n    from litellm.proxy._types import CommonProxyErrors\n    from litellm.proxy.management_endpoints.model_management_endpoints import (\n        ModelManagementAuthChecks,\n    )\n    from litellm.proxy.proxy_server import premium_user, prisma_client\n    from litellm.types.router import Deployment, LiteLLM_Params\n\n    try:\n        if prisma_client is None:\n            raise HTTPException(\n                status_code=500,\n                detail={\"error\": CommonProxyErrors.db_not_connected_error.value},\n            )\n        ## Auth check\n        await ModelManagementAuthChecks.can_user_make_model_call(\n            model_params=Deployment(\n                model_name=\"test_model\",\n                litellm_params=LiteLLM_Params(**litellm_params),\n                model_info=model_info,\n            ),\n            user_api_key_dict=user_api_key_dict,\n            prisma_client=prisma_client,\n            premium_user=premium_user,\n        )\n        # Include health_check_params if provided\n        litellm_params = _update_litellm_params_for_health_check(\n            model_info={},\n            litellm_params=litellm_params,\n        )\n        mode = mode or litellm_params.pop(\"mode\", None)\n\n        result = await run_with_timeout(\n            litellm.ahealth_check(\n                model_params=litellm_params,\n                mode=mode,\n                prompt=\"test from litellm\",\n                input=[\"test from litellm\"],\n            ),\n            HEALTH_CHECK_TIMEOUT_SECONDS,\n        )\n\n        # Clean the result for display\n        cleaned_result = _clean_endpoint_data(\n            {**litellm_params, **result}, details=True\n        )\n\n        return {\n            \"status\": \"error\" if \"error\" in result else \"success\",\n            \"result\": cleaned_result,\n        }\n\n    except HTTPException as e:\n        raise e\n    except Exception as e:\n        verbose_proxy_logger.debug(\n            f\"litellm.proxy.health_endpoints.test_model_connection(): Exception occurred - {str(e)}\"\n        )\n        raise HTTPException(\n            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,\n            detail={\"error\": f\"Failed to test connection: {str(e)}\"},\n        )",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 9748,
+        "completion_tokens": 84,
+        "cached_tokens": 6055,
+        "cost_usd": 0.0014995499999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 40,
+          "pi_total_tokens": 9832
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "b993f0b9",
+        "pi_parent_id": "cb5b00a6",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "RuwXa_3eIIPk7M8Ph6v2yAY",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-08T11:38:48.657Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_4415206946008117561",
+          "function_name": "bash",
+          "arguments": {
+            "timeout": 30,
+            "command": "cd /testbed && git grep -n \"def ahealth_check\" litellm/"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_4415206946008117561",
+            "content": "litellm/litellm_core_utils/health_check_helpers.py:14:    async def ahealth_check_wildcard_models(\nlitellm/main.py:5756:async def ahealth_check(",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 11018,
+        "completion_tokens": 125,
+        "cached_tokens": 8080,
+        "cost_usd": 0.0014363,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 87,
+          "pi_total_tokens": 11143
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c13d3548",
+        "pi_parent_id": "1cdd7890",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "R-wXa_iFL7aivdIPxISR2A4",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 15,
+      "timestamp": "2026-12-08T11:38:50.671Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_18230719086299119769",
+          "function_name": "read",
+          "arguments": {
+            "limit": 150,
+            "path": "/testbed/litellm/main.py",
+            "offset": 5750
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_18230719086299119769",
+            "content": "return response\n\n\n##### Health Endpoints #######################\n\n\nasync def ahealth_check(\n    model_params: dict,\n    mode: Optional[\n        Literal[\n            \"chat\",\n            \"completion\",\n            \"embedding\",\n            \"audio_speech\",\n            \"audio_transcription\",\n            \"image_generation\",\n            \"batch\",\n            \"rerank\",\n            \"realtime\",\n        ]\n    ] = \"chat\",\n    prompt: Optional[str] = None,\n    input: Optional[List] = None,\n):\n    \"\"\"\n    Support health checks for different providers. Return remaining rate limit, etc.\n\n    Returns:\n        {\n            \"x-ratelimit-remaining-requests\": int,\n            \"x-ratelimit-remaining-tokens\": int,\n            \"x-ms-region\": str,\n        }\n    \"\"\"\n    from litellm.litellm_core_utils.health_check_helpers import HealthCheckHelpers\n\n    # Map modes to their corresponding health check calls\n    #########################################################\n    # Init request with tracking information\n    #########################################################\n    litellm_logging_obj = Logging(\n        model=\"\",\n        messages=[],\n        stream=False,\n        call_type=\"acompletion\",\n        litellm_call_id=str(uuid.uuid4()),\n        start_time=datetime.datetime.now(),\n        function_id=str(uuid.uuid4()),\n        log_raw_request_response=True,\n    )\n    model_params[\"litellm_logging_obj\"] = litellm_logging_obj\n    model_params = (\n        HealthCheckHelpers._update_model_params_with_health_check_tracking_information(\n            model_params=model_params\n        )\n    )\n    #########################################################\n    try:\n        model: Optional[str] = model_params.get(\"model\", None)\n        if model is None:\n            raise Exception(\"model not set\")\n\n        if model in litellm.model_cost and mode is None:\n            mode = litellm.model_cost[model].get(\"mode\")\n\n        model, custom_llm_provider, _, _ = get_llm_provider(model=model)\n        if model in litellm.model_cost and mode is None:\n            mode = litellm.model_cost[model].get(\"mode\")\n\n        model_params[\"cache\"] = {\n            \"no-cache\": True\n        }  # don't used cached responses for making health check calls\n        mode = mode or \"chat\"\n        if \"*\" in model:\n            return await HealthCheckHelpers.ahealth_check_wildcard_models(\n                model=model,\n                custom_llm_provider=custom_llm_provider,\n                model_params=model_params,\n                litellm_logging_obj=litellm_logging_obj,\n            )\n\n        mode_handlers = {\n            \"chat\": lambda: litellm.acompletion(\n                **model_params,\n            ),\n            \"completion\": lambda: litellm.atext_completion(\n                **_filter_model_params(model_params),\n                prompt=prompt or \"test\",\n            ),\n            \"embedding\": lambda: litellm.aembedding(\n                **_filter_model_params(model_params),\n                input=input or [\"test\"],\n            ),\n            \"audio_speech\": lambda: litellm.aspeech(\n                **{\n                    **_filter_model_params(model_params),\n                    **(\n                        {\"voice\": \"alloy\"}\n                        if \"voice\" not in _filter_model_params(model_params)\n                        else {}\n                    ),\n                },\n                input=prompt or \"test\",\n            ),\n            \"audio_transcription\": lambda: litellm.atranscription(\n                **_filter_model_params(model_params),\n                file=get_audio_file_for_health_check(),\n            ),\n            \"image_generation\": lambda: litellm.aimage_generation(\n                **_filter_model_params(model_params),\n                prompt=prompt,\n            ),\n            \"rerank\": lambda: litellm.arerank(\n                **_filter_model_params(model_params),\n                query=prompt or \"\",\n                documents=[\"my sample text\"],\n            ),\n            \"realtime\": lambda: _realtime_health_check(\n                model=model,\n                custom_llm_provider=custom_llm_provider,\n                api_base=model_params.get(\"api_base\", None),\n                api_key=model_params.get(\"api_key\", None),\n                api_version=model_params.get(\"api_version\", None),\n            ),\n            \"batch\": lambda: litellm.alist_batches(\n                **_filter_model_params(model_params),\n            ),\n        }\n\n        if mode in mode_handlers:\n            _response = await mode_handlers[mode]()\n            # Only process headers for chat mode\n            _response_headers: dict = (\n                getattr(_response, \"_hidden_params\", {}).get(\"headers\", {}) or {}\n            )\n            return _create_health_check_response(_response_headers)\n        else:\n            raise Exception(\n                f\"Mode {mode} not supported. See modes here: https://docs.litellm.ai/docs/proxy/health\"\n            )\n    except Exception as e:\n        stack_trace = traceback.format_exc()\n        if isinstance(stack_trace, str):\n            stack_trace = stack_trace[:1000]\n\n        if mode is None:\n            return {\n                \"error\": f\"error:{str(e)}. Missing `mode`. Set the `mode` for the model - https://docs.litellm.ai/docs/proxy/health#embedding-models  \\nstacktrace: {stack_trace}\"\n            }\n\n\n[258 more lines in file. Use offset=5900 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 11212,
+        "completion_tokens": 92,
+        "cached_tokens": 8075,
+        "cost_usd": 0.00141335,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 55,
+          "pi_total_tokens": 11304
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c71b0082",
+        "pi_parent_id": "d9a66ff2",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "SewXa5_WEqqC7M8P7cfagAc",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 16,
+      "timestamp": "2026-12-08T11:38:52.002Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_3778261194207801210",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && git grep -i \"gemini-2.5\" model_prices_and_context_window.json litellm/",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_3778261194207801210",
+            "content": "litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:            if model and \"gemini-2.5-flash-lite\" in model.lower():\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:            elif model and \"gemini-2.5-pro\" in model.lower():\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:            elif model and \"gemini-2.5-flash\" in model.lower():\nlitellm/model_prices_and_context_window_backup.json:    \"deepinfra/google/gemini-2.5-flash\": {\nlitellm/model_prices_and_context_window_backup.json:    \"deepinfra/google/gemini-2.5-pro\": {\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-flash\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-flash-image-preview\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-flash-lite\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-flash-lite-preview-06-17\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-flash-preview-04-17\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-flash-preview-05-20\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-pro\": {\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-pro-exp-03-25\": {\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-pro-preview-03-25\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-pro-preview-05-06\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-pro-preview-06-05\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-pro-preview-tts\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-pro-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-flash\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-flash-image-preview\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-flash-lite\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-lite\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-flash-lite-preview-06-17\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-lite\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-flash-preview-04-17\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-flash-preview-05-20\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-flash-preview-tts\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-pro\": {\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-pro-exp-03-25\": {\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-pro-preview-03-25\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-pro-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-pro-preview-05-06\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-pro-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-pro-preview-06-05\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-pro-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-pro-preview-tts\": {\nlitellm/model_prices_and_context_window_backup.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-pro-preview\",\nlitellm/model_prices_and_context_window_backup.json:    \"openrouter/google/gemini-2.5-flash\": {\nlitellm/model_prices_and_context_window_backup.json:    \"openrouter/google/gemini-2.5-pro\": {\nlitellm/model_prices_and_context_window_backup.json:    \"vercel_ai_gateway/google/gemini-2.5-flash\": {\nlitellm/model_prices_and_context_window_backup.json:    \"vercel_ai_gateway/google/gemini-2.5-pro\": {\nlitellm/types/utils.py:    ]  # only for vertex ai gemini-2.5-pro models\nlitellm/types/utils.py:    ]  # only for vertex ai gemini-2.5-pro models\nmodel_prices_and_context_window.json:    \"deepinfra/google/gemini-2.5-flash\": {\nmodel_prices_and_context_window.json:    \"deepinfra/google/gemini-2.5-pro\": {\nmodel_prices_and_context_window.json:    \"gemini-2.5-flash\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini-2.5-flash-image-preview\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini-2.5-flash-lite\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini-2.5-flash-lite-preview-06-17\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini-2.5-flash-preview-04-17\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini-2.5-flash-preview-05-20\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini-2.5-pro\": {\nmodel_prices_and_context_window.json:    \"gemini-2.5-pro-exp-03-25\": {\nmodel_prices_and_context_window.json:    \"gemini-2.5-pro-preview-03-25\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini-2.5-pro-preview-05-06\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini-2.5-pro-preview-06-05\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini-2.5-pro-preview-tts\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-pro-preview\",\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-flash\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-flash-image-preview\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-flash-lite\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-lite\",\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-flash-lite-preview-06-17\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-lite\",\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-flash-preview-04-17\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-flash-preview-05-20\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-flash-preview-tts\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview\",\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-pro\": {\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-pro-exp-03-25\": {\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-pro-preview-03-25\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-pro-preview\",\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-pro-preview-05-06\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-pro-preview\",\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-pro-preview-06-05\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-pro-preview\",\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-pro-preview-tts\": {\nmodel_prices_and_context_window.json:        \"source\": \"https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-pro-preview\",\nmodel_prices_and_context_window.json:    \"openrouter/google/gemini-2.5-flash\": {\nmodel_prices_and_context_window.json:    \"openrouter/google/gemini-2.5-pro\": {\nmodel_prices_and_context_window.json:    \"vercel_ai_gateway/google/gemini-2.5-flash\": {\nmodel_prices_and_context_window.json:    \"vercel_ai_gateway/google/gemini-2.5-pro\": {",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 12714,
+        "completion_tokens": 139,
+        "cached_tokens": 10103,
+        "cost_usd": 0.00143389,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 89,
+          "pi_total_tokens": 12853
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "addf5c95",
+        "pi_parent_id": "7d69d973",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "S-wXa9P_EIPk7M8Pl_aAgQc",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 17,
+      "timestamp": "2026-12-08T11:38:54.346Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_12087998642255959360",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python3 -c '\nimport json\nwith open(\"model_prices_and_context_window.json\") as f:\n    data = json.load(f)\nfor k, v in data.items():\n    if \"image-preview\" in k or \"2.5-flash-image\" in k:\n        print(k, v)\n'",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_12087998642255959360",
+            "content": "gemini-2.5-flash-image-preview {'cache_read_input_token_cost': 7.5e-08, 'input_cost_per_audio_token': 1e-06, 'input_cost_per_token': 3e-07, 'litellm_provider': 'vertex_ai-language-models', 'max_audio_length_hours': 8.4, 'max_audio_per_prompt': 1, 'max_images_per_prompt': 3000, 'max_input_tokens': 1048576, 'max_output_tokens': 65535, 'max_pdf_size_mb': 30, 'max_tokens': 65535, 'max_video_length': 1, 'max_videos_per_prompt': 10, 'mode': 'chat', 'output_cost_per_image': 0.039, 'output_cost_per_reasoning_token': 3e-05, 'output_cost_per_token': 3e-05, 'rpm': 100000, 'source': 'https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview', 'supported_endpoints': ['/v1/chat/completions', '/v1/completions', '/v1/batch'], 'supported_modalities': ['text', 'image', 'audio', 'video'], 'supported_output_modalities': ['text', 'image'], 'supports_audio_output': False, 'supports_function_calling': True, 'supports_parallel_function_calling': True, 'supports_pdf_input': True, 'supports_prompt_caching': True, 'supports_response_schema': True, 'supports_system_messages': True, 'supports_tool_choice': True, 'supports_url_context': True, 'supports_vision': True, 'supports_web_search': True, 'tpm': 8000000}\ngemini/gemini-2.5-flash-image-preview {'cache_read_input_token_cost': 7.5e-08, 'input_cost_per_audio_token': 1e-06, 'input_cost_per_token': 3e-07, 'litellm_provider': 'gemini', 'max_audio_length_hours': 8.4, 'max_audio_per_prompt': 1, 'max_images_per_prompt': 3000, 'max_input_tokens': 1048576, 'max_output_tokens': 65535, 'max_pdf_size_mb': 30, 'max_tokens': 65535, 'max_video_length': 1, 'max_videos_per_prompt': 10, 'mode': 'chat', 'output_cost_per_image': 0.039, 'output_cost_per_reasoning_token': 3e-05, 'output_cost_per_token': 3e-05, 'rpm': 100000, 'source': 'https://ai.google.dev/gemini-api/docs/models#gemini-2.5-flash-preview', 'supported_endpoints': ['/v1/chat/completions', '/v1/completions', '/v1/batch'], 'supported_modalities': ['text', 'image', 'audio', 'video'], 'supported_output_modalities': ['text', 'image'], 'supports_audio_output': False, 'supports_function_calling': True, 'supports_parallel_function_calling': True, 'supports_pdf_input': True, 'supports_prompt_caching': True, 'supports_response_schema': True, 'supports_system_messages': True, 'supports_tool_choice': True, 'supports_url_context': True, 'supports_vision': True, 'supports_web_search': True, 'tpm': 8000000}",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17293,
+        "completion_tokens": 185,
+        "cached_tokens": 12160,
+        "cost_usd": 0.0023672,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 82,
+          "pi_total_tokens": 17478
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "59460fd6",
+        "pi_parent_id": "aac4f1cc",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "TewXa9bRHfmJ7M8P0Irw2Ak",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 18,
+      "timestamp": "2026-12-08T11:38:56.415Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_627327007232382019",
+          "function_name": "bash",
+          "arguments": {
+            "timeout": 30,
+            "command": "cd /testbed && git grep -i \"image\" litellm/llms/vertex_ai/"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_627327007232382019",
+            "content": "litellm/llms/vertex_ai/common_utils.py:    \"chat\", \"embedding\", \"batch_embedding\", \"image_generation\", \"count_tokens\"\nlitellm/llms/vertex_ai/common_utils.py:    elif mode == \"image_generation\":\nlitellm/llms/vertex_ai/common_utils.py:    elif mode == \"image_generation\":\nlitellm/llms/vertex_ai/common_utils.py:            \"LiteLLM's `gemini/` route does not support image generation yet. Let us know if you need this feature by opening an issue at https://github.com/BerriAI/litellm/issues\"\nlitellm/llms/vertex_ai/cost_calculator.py:- image\nlitellm/llms/vertex_ai/files/transformation.py:        {\"request\":{\"contents\": [{\"role\": \"user\", \"parts\": [{\"text\": \"What is the relation between the following video and image samples?\"}, {\"fileData\": {\"fileUri\": \"gs://cloud-samples-data/generative-ai/video/animals.mp4\", \"mimeType\": \"video/mp4\"}}, {\"fileData\": {\"fileUri\": \"gs://cloud-samples-data/generative-ai/image/cricket.jpeg\", \"mimeType\": \"image/jpeg\"}}]}]}}\nlitellm/llms/vertex_ai/files/transformation.py:        {\"request\":{\"contents\": [{\"role\": \"user\", \"parts\": [{\"text\": \"What is the relation between the following video and image samples?\"}, {\"fileData\": {\"fileUri\": \"gs://cloud-samples-data/generative-ai/video/animals.mp4\", \"mimeType\": \"video/mp4\"}}, {\"fileData\": {\"fileUri\": \"gs://cloud-samples-data/generative-ai/image/cricket.jpeg\", \"mimeType\": \"image/jpeg\"}}]}]}}\nlitellm/llms/vertex_ai/gemini/transformation.py:    _get_image_mime_type_from_url,\nlitellm/llms/vertex_ai/gemini/transformation.py:    convert_generic_image_chunk_to_openai_image_obj,\nlitellm/llms/vertex_ai/gemini/transformation.py:    convert_to_anthropic_image_obj,\nlitellm/llms/vertex_ai/gemini/transformation.py:    ChatCompletionImageObject,\nlitellm/llms/vertex_ai/gemini/transformation.py:from litellm.types.utils import GenericImageParsingChunk\nlitellm/llms/vertex_ai/gemini/transformation.py:def _process_gemini_image(image_url: str, format: Optional[str] = None) -> PartType:\nlitellm/llms/vertex_ai/gemini/transformation.py:    Given an image URL, return the appropriate PartType for Gemini\nlitellm/llms/vertex_ai/gemini/transformation.py:        if \"gs://\" in image_url:\nlitellm/llms/vertex_ai/gemini/transformation.py:            extension_with_dot = os.path.splitext(image_url)[-1]  # Ex: \".png\"\nlitellm/llms/vertex_ai/gemini/transformation.py:            file_data = FileDataType(mime_type=mime_type, file_uri=image_url)\nlitellm/llms/vertex_ai/gemini/transformation.py:            \"https://\" in image_url\nlitellm/llms/vertex_ai/gemini/transformation.py:            and (image_type := format or _get_image_mime_type_from_url(image_url))\nlitellm/llms/vertex_ai/gemini/transformation.py:            file_data = FileDataType(file_uri=image_url, mime_type=image_type)\nlitellm/llms/vertex_ai/gemini/transformation.py:        elif \"http://\" in image_url or \"https://\" in image_url or \"base64\" in image_url:\nlitellm/llms/vertex_ai/gemini/transformation.py:            # https links for unsupported mime types and base64 images\nlitellm/llms/vertex_ai/gemini/transformation.py:            image = convert_to_anthropic_image_obj(image_url, format=format)\nlitellm/llms/vertex_ai/gemini/transformation.py:            _blob = BlobType(data=image[\"data\"], mime_type=image[\"media_type\"])\nlitellm/llms/vertex_ai/gemini/transformation.py:        raise Exception(\"Invalid image received - {}\".format(image_url))\nlitellm/llms/vertex_ai/gemini/transformation.py:                        elif element[\"type\"] == \"image_url\":\nlitellm/llms/vertex_ai/gemini/transformation.py:                            element = cast(ChatCompletionImageObject, element)\nlitellm/llms/vertex_ai/gemini/transformation.py:                            if isinstance(img_element[\"image_url\"], dict):\nlitellm/llms/vertex_ai/gemini/transformation.py:                                image_url = img_element[\"image_url\"][\"url\"]\nlitellm/llms/vertex_ai/gemini/transformation.py:                                format = img_element[\"image_url\"].get(\"format\")\nlitellm/llms/vertex_ai/gemini/transformation.py:                                image_url = img_element[\"image_url\"]\nlitellm/llms/vertex_ai/gemini/transformation.py:                            _part = _process_gemini_image(\nlitellm/llms/vertex_ai/gemini/transformation.py:                                image_url=image_url, format=format\nlitellm/llms/vertex_ai/gemini/transformation.py:                                openai_image_str = (\nlitellm/llms/vertex_ai/gemini/transformation.py:                                    convert_generic_image_chunk_to_openai_image_obj(\nlitellm/llms/vertex_ai/gemini/transformation.py:                                        image_chunk=GenericImageParsingChunk(\nlitellm/llms/vertex_ai/gemini/transformation.py:                                _part = _process_gemini_image(\nlitellm/llms/vertex_ai/gemini/transformation.py:                                    image_url=openai_image_str,\nlitellm/llms/vertex_ai/gemini/transformation.py:                                _part = _process_gemini_image(\nlitellm/llms/vertex_ai/gemini/transformation.py:                                    image_url=passed_file, format=format\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:## Initial implementation - covers gemini + image gen calls\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:    ImageURLListItem,\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:    ImageURLObject,\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:            elif modality == \"image\":\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                response_modalities.append(\"IMAGE\")\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:            \"IMAGE_SAFETY\": \"The token generation was stopped as the response was flagged for image safety reasons.\",\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:            \"IMAGE_SAFETY\": \"content_filter\",\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                # Check if inline data is audio or image - if so, exclude from text content\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                # Images and audio are now handled separately in their respective response fields\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                if mime_type.startswith(\"audio/\") or mime_type.startswith(\"image/\"):\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:    def _extract_image_response_from_parts(\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:    ) -> Optional[List[ImageURLListItem]]:\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:        \"\"\"Extract image response from parts if present\"\"\"\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:        images: List[ImageURLListItem] = []\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                if mime_type.startswith(\"image/\"):\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                    images.append(\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                        ImageURLListItem(\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                            image_url=ImageURLObject(url=data_uri, detail=\"auto\"),\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                            type=\"image_url\",\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:        return images\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:        image_response: Optional[List[ImageURLListItem]],\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                images=image_response,\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:        image_response: Optional[List[ImageURLListItem]] = None\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                image_response = (\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                    VertexGeminiConfig()._extract_image_response_from_parts(\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                if image_response is not None:\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                    # Handle image response - combine with text content into structured format\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                        \"images\"\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                    ] = image_response\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:                    image_response=image_response,\nlitellm/llms/vertex_ai/image_generation/cost_calculator.py:Vertex AI Image Generation Cost Calculator\nlitellm/llms/vertex_ai/image_generation/cost_calculator.py:from litellm.types.utils import ImageResponse\nlitellm/llms/vertex_ai/image_generation/cost_calculator.py:    image_response: ImageResponse,\nlitellm/llms/vertex_ai/image_generation/cost_calculator.py:    Vertex AI Image Generation Cost Calculator\nlitellm/llms/vertex_ai/image_generation/cost_calculator.py:    output_cost_per_image: float = _model_info.get(\"output_cost_per_image\") or 0.0\nlitellm/llms/vertex_ai/image_generation/cost_calculator.py:    num_images: int = 0\nlitellm/llms/vertex_ai/image_generation/cost_calculator.py:    if image_response.data:\nlitellm/llms/vertex_ai/image_generation/cost_calculator.py:        num_images = len(image_response.data)\nlitellm/llms/vertex_ai/image_generation/cost_calculator.py:    return output_cost_per_image * num_images\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:from openai.types.image import Image\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:from litellm.types.utils import ImageResponse\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:class VertexImageGeneration(VertexLLM):\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:    def process_image_generation_response(\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:        model_response: ImageResponse,\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:    ) -> ImageResponse:\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:                message=f\"image generation response does not contain 'predictions', got {json_response}\",\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:        response_data: List[Image] = []\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:            image_object = Image(b64_json=bytes_base64_encoded)\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:            response_data.append(image_object)\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:    def image_generation(\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:        model_response: ImageResponse,\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:        model: str = \"imagegeneration\",  # vertex ai uses imagegeneration as the default model\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:    ) -> ImageResponse:\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:            return self.aimage_generation(  # type: ignore\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:            mode=\"image_generation\",\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:        return self.process_image_generation_response(\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:    async def aimage_generation(\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:        model_response: litellm.ImageResponse,\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:        model: str = \"imagegeneration\",  # vertex ai uses imagegeneration as the default model\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:        # https://us-central1-aiplatform.googleapis.com/v1/projects/PROJECT_ID/locations/us-central1/publishers/google/models/imagegeneration:predict\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:        Docs link: https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/imagegeneration?project=adroit-crow-413218\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:        \"https://us-central1-aiplatform.googleapis.com/v1/projects/PROJECT_ID/locations/us-central1/publishers/google/models/imagegeneration:predict\"\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:            mode=\"image_generation\",\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:        return self.process_image_generation_response(\nlitellm/llms/vertex_ai/image_generation/image_generation_handler.py:    def is_image_generation_response(self, json_response: Dict[str, Any]) -> bool:\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:    InstanceImage,\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:        Process the input element for multimodal embedding requests. checks if the if the input is gcs uri, base64 encoded image or plain text.\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:                return Instance(image=InstanceImage(gcsUri=input_element))\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:                image=InstanceImage(\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:                    instance_args[\"image\"] = InstanceImage(gcsUri=current)\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:                        instance_args[\"image\"] = InstanceImage(gcsUri=next_elem)\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:        ## Calculate image embeddings usage\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:        image_count = 0\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:            if instance.get(\"image\"):\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:                image_count += 1\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:            image_count=image_count,\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:                    elif \"imageEmbedding\" in _prediction:\nlitellm/llms/vertex_ai/multimodal_embeddings/transformation.py:                            embedding=_prediction[\"imageEmbedding\"],",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18441,
+        "completion_tokens": 330,
+        "cached_tokens": 16215,
+        "cost_usd": 0.0019792499999999997,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 289,
+          "pi_total_tokens": 18771
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a8aa33a5",
+        "pi_parent_id": "588fcdbf",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "T-wXa5CnBtL-vdIPotTFkAc",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 19,
+      "timestamp": "2026-12-08T11:38:58.076Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_8958263806763361362",
+          "function_name": "bash",
+          "arguments": {
+            "timeout": 30,
+            "command": "cd /testbed && git grep -n \"response_modalities\" litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_8958263806763361362",
+            "content": "litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:491:    def map_response_modalities(self, value: list) -> list:\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:492:        response_modalities = []\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:495:                response_modalities.append(\"TEXT\")\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:497:                response_modalities.append(\"IMAGE\")\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:499:                response_modalities.append(\"AUDIO\")\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:501:                response_modalities.append(\"MODALITY_UNSPECIFIED\")\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:502:        return response_modalities\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:636:                response_modalities = self.map_response_modalities(value)\nlitellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py:637:                optional_params[\"responseModalities\"] = response_modalities",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23333,
+        "completion_tokens": 220,
+        "cached_tokens": 18273,
+        "cost_usd": 0.00261619,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 159,
+          "pi_total_tokens": 23553
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "4b2e711a",
+        "pi_parent_id": "2a84ca67",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "UewXa8eCBfmHxs0P976dyAI",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 20,
+      "timestamp": "2026-12-08T11:38:59.934Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_1814516984436791484",
+          "function_name": "read",
+          "arguments": {
+            "offset": 480,
+            "path": "/testbed/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py",
+            "limit": 180
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_1814516984436791484",
+            "content": "thinking_budget = thinking_param.get(\"budget_tokens\")\n\n        params: GeminiThinkingConfig = {}\n        if thinking_enabled and not VertexGeminiConfig._is_thinking_budget_zero(\n            thinking_budget\n        ):\n            params[\"includeThoughts\"] = True\n        if thinking_budget is not None and isinstance(thinking_budget, int):\n            params[\"thinkingBudget\"] = thinking_budget\n        return params\n\n    def map_response_modalities(self, value: list) -> list:\n        response_modalities = []\n        for modality in value:\n            if modality == \"text\":\n                response_modalities.append(\"TEXT\")\n            elif modality == \"image\":\n                response_modalities.append(\"IMAGE\")\n            elif modality == \"audio\":\n                response_modalities.append(\"AUDIO\")\n            else:\n                response_modalities.append(\"MODALITY_UNSPECIFIED\")\n        return response_modalities\n\n    def validate_parallel_tool_calls(self, value: bool, non_default_params: dict):\n        tools = non_default_params.get(\"tools\", non_default_params.get(\"functions\"))\n        num_function_declarations = len(tools) if isinstance(tools, list) else 0\n        if num_function_declarations > 1:\n            raise litellm.utils.UnsupportedParamsError(\n                message=(\n                    \"`parallel_tool_calls=False` is not supported by Gemini when multiple tools are \"\n                    \"provided. Specify a single tool, or set \"\n                    \"`parallel_tool_calls=True`. If you want to drop this param, set `litellm.drop_params = True` or pass in `(.., drop_params=True)` in the requst - https://docs.litellm.ai/docs/completion/drop_params\"\n                ),\n                status_code=400,\n            )\n\n    def _map_audio_params(self, value: dict) -> dict:\n        \"\"\"\n        Expected input:\n        {\n            \"voice\": \"alloy\",\n            \"format\": \"mp3\",\n        }\n\n        Expected output:\n        speechConfig = {\n            voiceConfig: {\n                prebuiltVoiceConfig: {\n                    voiceName: \"alloy\",\n                }\n            }\n        }\n        \"\"\"\n        from litellm.types.llms.vertex_ai import (\n            PrebuiltVoiceConfig,\n            SpeechConfig,\n            VoiceConfig,\n        )\n\n        # Validate audio format - Gemini TTS only supports pcm16\n        audio_format = value.get(\"format\")\n        if audio_format is not None and audio_format != \"pcm16\":\n            raise ValueError(\n                f\"Unsupported audio format for Gemini TTS models: {audio_format}. \"\n                f\"Gemini TTS models only support 'pcm16' format as they return audio data in L16 PCM format. \"\n                f\"Please set audio format to 'pcm16'.\"\n            )\n\n        # Map OpenAI audio parameter to Gemini speech config\n        speech_config: SpeechConfig = {}\n\n        if \"voice\" in value:\n            prebuilt_voice_config: PrebuiltVoiceConfig = {\"voiceName\": value[\"voice\"]}\n            voice_config: VoiceConfig = {\"prebuiltVoiceConfig\": prebuilt_voice_config}\n            speech_config[\"voiceConfig\"] = voice_config\n\n        return cast(dict, speech_config)\n\n    def map_openai_params(  # noqa: PLR0915\n        self,\n        non_default_params: Dict,\n        optional_params: Dict,\n        model: str,\n        drop_params: bool,\n    ) -> Dict:\n        for param, value in non_default_params.items():\n            if param == \"temperature\":\n                optional_params[\"temperature\"] = value\n            elif param == \"top_p\":\n                optional_params[\"top_p\"] = value\n            elif (\n                param == \"stream\" and value is True\n            ):  # sending stream = False, can cause it to get passed unchecked and raise issues\n                optional_params[\"stream\"] = value\n            elif param == \"n\":\n                optional_params[\"candidate_count\"] = value\n            elif param == \"audio\" and isinstance(value, dict):\n                optional_params[\"speechConfig\"] = self._map_audio_params(value)\n            elif param == \"stop\":\n                if isinstance(value, str):\n                    optional_params[\"stop_sequences\"] = [value]\n                elif isinstance(value, list):\n                    optional_params[\"stop_sequences\"] = value\n            elif param == \"max_tokens\" or param == \"max_completion_tokens\":\n                optional_params[\"max_output_tokens\"] = value\n            elif param == \"response_format\" and isinstance(value, dict):  # type: ignore\n                self.apply_response_schema_transformation(\n                    value=value, optional_params=optional_params\n                )\n            elif param == \"frequency_penalty\":\n                optional_params[\"frequency_penalty\"] = value\n            elif param == \"presence_penalty\":\n                optional_params[\"presence_penalty\"] = value\n            elif param == \"logprobs\":\n                optional_params[\"responseLogprobs\"] = value\n            elif param == \"top_logprobs\":\n                optional_params[\"logprobs\"] = value\n            elif (\n                (param == \"tools\" or param == \"functions\")\n                and isinstance(value, list)\n                and value\n            ):\n                optional_params = self._add_tools_to_optional_params(\n                    optional_params, self._map_function(value=value)\n                )\n            elif param == \"tool_choice\" and (\n                isinstance(value, str) or isinstance(value, dict)\n            ):\n                _tool_choice_value = self.map_tool_choice_values(\n                    model=model, tool_choice=value  # type: ignore\n                )\n                if _tool_choice_value is not None:\n                    optional_params[\"tool_choice\"] = _tool_choice_value\n            elif param == \"parallel_tool_calls\":\n                if value is False and not (\n                    drop_params or litellm.drop_params\n                ):  # if drop params is True, then we should just ignore this\n                    self.validate_parallel_tool_calls(value, non_default_params)\n                else:\n                    optional_params[\"parallel_tool_calls\"] = value\n            elif param == \"seed\":\n                optional_params[\"seed\"] = value\n            elif param == \"reasoning_effort\" and isinstance(value, str):\n                optional_params[\"thinkingConfig\"] = (\n                    VertexGeminiConfig._map_reasoning_effort_to_thinking_budget(\n                        value, model\n                    )\n                )\n            elif param == \"thinking\":\n                optional_params[\"thinkingConfig\"] = (\n                    VertexGeminiConfig._map_thinking_param(\n                        cast(AnthropicThinkingParam, value)\n                    )\n                )\n            elif param == \"modalities\" and isinstance(value, list):\n                response_modalities = self.map_response_modalities(value)\n                optional_params[\"responseModalities\"] = response_modalities\n            elif param == \"web_search_options\" and value and isinstance(value, dict):\n                _tools = self._map_web_search_options(value)\n                optional_params = self._add_tools_to_optional_params(\n                    optional_params, [_tools]\n                )\n        if litellm.vertex_ai_safety_settings is not None:\n            optional_params[\"safety_settings\"] = litellm.vertex_ai_safety_settings\n\n        # if audio param is set, ensure responseModalities is set to AUDIO\n        audio_param = optional_params.get(\"speechConfig\")\n        if audio_param is not None:\n            if \"responseModalities\" not in optional_params:\n                optional_params[\"responseModalities\"] = [\"AUDIO\"]\n            elif \"AUDIO\" not in optional_params[\"responseModalities\"]:\n                optional_params[\"responseModalities\"].append(\"AUDIO\")\n\n        return optional_params\n\n    def get_mapped_special_auth_params(self) -> dict:\n        \"\"\"\n        Common auth params across bedrock/vertex_ai/azure/watsonx\n        \"\"\"\n\n[1583 more lines in file. Use offset=660 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23977,
+        "completion_tokens": 103,
+        "cached_tokens": 20300,
+        "cost_usd": 0.0019696,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 46,
+          "pi_total_tokens": 24080
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "af5c0345",
+        "pi_parent_id": "456a97f4",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "UuwXa4GJLa3_vdIPpa2foAU",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 21,
+      "timestamp": "2026-12-08T11:39:02.166Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "reasoning_content": "**Investigating Model Compatibility**\n\nI'm puzzled by the 400 error when testing the `gemini-2.5-flash-image-preview` connection. The message suggests the model doesn't support the request. Now, I'm checking what `litellm.ahealth_check` is actually sending when `mode=\"` to pinpoint the incompatibility. I'm hoping to discover precisely what constitutes an unsupported request.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_2603240874229747796",
+          "function_name": "bash",
+          "arguments": {
+            "timeout": 30,
+            "command": "cd /testbed && git grep -i \"gemini-2.5-flash-image-preview\""
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_2603240874229747796",
+            "content": "docs/my-website/docs/completion/image_generation_chat.md:    model=\"gemini/gemini-2.5-flash-image-preview\",\ndocs/my-website/docs/completion/image_generation_chat.md:      model: gemini/gemini-2.5-flash-image-preview\ndocs/my-website/docs/completion/image_generation_chat.md:    \"model\": \"gemini/gemini-2.5-flash-image-preview\",\ndocs/my-website/docs/completion/image_generation_chat.md:    model=\"gemini/gemini-2.5-flash-image-preview\",\ndocs/my-website/docs/completion/image_generation_chat.md:data: {\"id\":\"chatcmpl-123\",\"object\":\"chat.completion.chunk\",\"created\":1723323084,\"model\":\"gemini/gemini-2.5-flash-image-preview\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\ndocs/my-website/docs/completion/image_generation_chat.md:data: {\"id\":\"chatcmpl-123\",\"object\":\"chat.completion.chunk\",\"created\":1723323084,\"model\":\"gemini/gemini-2.5-flash-image-preview\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Here's the image you requested:\"},\"finish_reason\":null}]}\ndocs/my-website/docs/completion/image_generation_chat.md:data: {\"id\":\"chatcmpl-123\",\"object\":\"chat.completion.chunk\",\"created\":1723323084,\"model\":\"gemini/gemini-2.5-flash-image-preview\",\"choices\":[{\"index\":0,\"delta\":{\"image\":{\"url\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...\",\"detail\":\"auto\"}},\"finish_reason\":null}]}\ndocs/my-website/docs/completion/image_generation_chat.md:data: {\"id\":\"chatcmpl-123\",\"object\":\"chat.completion.chunk\",\"created\":1723323084,\"model\":\"gemini/gemini-2.5-flash-image-preview\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\ndocs/my-website/docs/completion/image_generation_chat.md:        model=\"gemini/gemini-2.5-flash-image-preview\",\ndocs/my-website/docs/completion/image_generation_chat.md:| Google AI Studio | `gemini/gemini-2.5-flash-image-preview` |\ndocs/my-website/docs/completion/image_generation_chat.md:| Vertex AI | `vertex_ai/gemini-2.5-flash-image-preview` |\ndocs/my-website/docs/extras/gemini_img_migration.md:Because the newer `gemini-2.5-flash-image-preview` model sends both text and image responses in the same response. This interface allows a developer to explicitly access the image or text components of the response. Before a developer would have needed to search through the message content to find the image generated by the model.\ndocs/my-website/docs/extras/gemini_img_migration.md:      model: vertex_ai/gemini-2.5-flash-image-preview\ndocs/my-website/release_notes/v1.76.1-stable/index.md:| Google | `gemini-2.5-flash-image-preview` | 1M | $0.30 | $2.50 | Chat completions + image generation ($0.039/image) |\ndocs/my-website/release_notes/v1.76.1-stable/index.md:    - Added support for `gemini-2.5-flash-image-preview` with image return capability - [PR #13979](https://github.com/BerriAI/litellm/pull/13979), [PR #13983](https://github.com/BerriAI/litellm/pull/13983)\nlitellm/model_prices_and_context_window_backup.json:    \"gemini-2.5-flash-image-preview\": {\nlitellm/model_prices_and_context_window_backup.json:    \"gemini/gemini-2.5-flash-image-preview\": {\nmodel_prices_and_context_window.json:    \"gemini-2.5-flash-image-preview\": {\nmodel_prices_and_context_window.json:    \"gemini/gemini-2.5-flash-image-preview\": {\ntests/llm_translation/test_gemini.py:        model=\"gemini/gemini-2.5-flash-image-preview\",\ntests/llm_translation/test_gemini.py:        model=\"gemini/gemini-2.5-flash-image-preview\",\ntests/llm_translation/test_openrouter.py:        model=\"openrouter/google/gemini-2.5-flash-image-preview\",",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 26016,
+        "completion_tokens": 378,
+        "cached_tokens": 22337,
+        "cost_usd": 0.00271881,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 337,
+          "pi_total_tokens": 26394
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "b1028620",
+        "pi_parent_id": "8b9aba2f",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "VOwXa_qOJYidnsEPjbyBqQU",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 22,
+      "timestamp": "2026-12-08T11:39:21.420Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_968939429298833815",
+          "function_name": "read",
+          "arguments": {
+            "limit": 150,
+            "offset": 1,
+            "path": "/testbed/docs/my-website/docs/completion/image_generation_chat.md"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_968939429298833815",
+            "content": "import Tabs from '@theme/Tabs';\nimport TabItem from '@theme/TabItem';\n\n# Image Generation in Chat Completions, Responses API\n\nThis guide covers how to generate images when using the `chat/completions`. Note - if you want this on Responses API please file a Feature Request [here](https://github.com/BerriAI/litellm/issues/new).\n\n:::info\n\nRequires LiteLLM v1.76.1+\n\n:::\n\nSupported Providers:\n- Google AI Studio (`gemini`)\n- Vertex AI (`vertex_ai/`)\n\nLiteLLM will standardize the `image` response in the assistant message for models that support image generation during chat completions.\n\n```python title=\"Example response from litellm\"\n\"message\": {\n    ...\n    \"content\": \"Here's the image you requested:\",\n    \"image\": {\n        \"url\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...\",\n        \"detail\": \"auto\"\n    }\n}\n```\n\n## Quick Start \n\n<Tabs>\n<TabItem value=\"sdk\" label=\"SDK\">\n\n```python showLineNumbers title=\"Image generation with chat completion\"\nfrom litellm import completion\nimport os \n\nos.environ[\"GEMINI_API_KEY\"] = \"your-api-key\"\n\nresponse = completion(\n    model=\"gemini/gemini-2.5-flash-image-preview\",\n    messages=[\n        {\"role\": \"user\", \"content\": \"Generate an image of a banana wearing a costume that says LiteLLM\"}\n    ],\n)\n\nprint(response.choices[0].message.content)  # Text response\nprint(response.choices[0].message.image)    # Image data\n```\n\n</TabItem>\n<TabItem value=\"proxy\" label=\"PROXY\">\n\n1. Setup config.yaml\n\n```yaml showLineNumbers title=\"config.yaml\"\nmodel_list:\n  - model_name: gemini-image-gen\n    litellm_params:\n      model: gemini/gemini-2.5-flash-image-preview\n      api_key: os.environ/GEMINI_API_KEY\n```\n\n2. Run proxy server\n\n```bash showLineNumbers title=\"Start the proxy\"\nlitellm --config config.yaml\n\n# RUNNING on http://0.0.0.0:4000\n```\n\n3. Test it!\n\n```bash showLineNumbers title=\"Make request\"\ncurl http://0.0.0.0:4000/v1/chat/completions \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Authorization: Bearer $LITELLM_KEY\" \\\n  -d '{\n    \"model\": \"gemini-image-gen\",\n    \"messages\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"Generate an image of a banana wearing a costume that says LiteLLM\"\n      }\n    ]\n  }'\n```\n\n</TabItem>\n</Tabs>\n\n**Expected Response**\n\n```bash\n{\n    \"id\": \"chatcmpl-3b66124d79a708e10c603496b363574c\",\n    \"choices\": [\n        {\n            \"finish_reason\": \"stop\",\n            \"index\": 0,\n            \"message\": {\n                \"content\": \"Here's the image you requested:\",\n                \"role\": \"assistant\",\n                \"image\": {\n                    \"url\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...\",\n                    \"detail\": \"auto\"\n                }\n            }\n        }\n    ],\n    \"created\": 1723323084,\n    \"model\": \"gemini/gemini-2.5-flash-image-preview\",\n    \"object\": \"chat.completion\",\n    \"usage\": {\n        \"completion_tokens\": 12,\n        \"prompt_tokens\": 16,\n        \"total_tokens\": 28\n    }\n}\n```\n\n## Streaming Support\n\n<Tabs>\n<TabItem value=\"sdk\" label=\"SDK\">\n\n```python showLineNumbers title=\"Streaming image generation\"\nfrom litellm import completion\nimport os \n\nos.environ[\"GEMINI_API_KEY\"] = \"your-api-key\"\n\nresponse = completion(\n    model=\"gemini/gemini-2.5-flash-image-preview\",\n    messages=[\n        {\"role\": \"user\", \"content\": \"Generate an image of a banana wearing a costume that says LiteLLM\"}\n    ],\n    stream=True,\n)\n\nfor chunk in response:\n    if hasattr(chunk.choices[0].delta, \"image\") and chunk.choices[0].delta.image is not None:\n        print(\"Generated image:\", chunk.choices[0].delta.image[\"url\"])\n        break\n```\n\n</TabItem>\n<TabItem value=\"proxy\" label=\"PROXY\">\n\n[83 more lines in file. Use offset=151 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 27714,
+        "completion_tokens": 163,
+        "cached_tokens": 24453,
+        "cost_usd": 0.0021193899999999996,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 119,
+          "pi_total_tokens": 27877
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d0f90d95",
+        "pi_parent_id": "cdb1b412",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "Z-wXa5ilMqDxnsEP-Lz0gAs",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 23,
+      "timestamp": "2026-12-08T11:39:22.726Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_7761128322422464039",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/docs/my-website/docs/extras/gemini_img_migration.md",
+            "limit": 150,
+            "offset": 1
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_7761128322422464039",
+            "content": "# Gemini Image Generation Migration Guide\n\n## Who is impacted by this change?\n\nAnyone using the following models with /chat/completions:\n- `gemini/gemini-2.0-flash-exp-image-generation`\n- `vertex_ai/gemini-2.0-flash-exp-image-generation`\n\n## Key Change\n\n:::info\nFrom v1.77.0, LiteLLM will return the List of images in `response.choices[0].message.images` instead of a single image in `response.choices[0].message.image`.\n:::\n\nGemini models now support image generation through chat completions. Images are returned in `response.choices[0].message.images` with base64 data URLs.\n\n## Before and After\n\n### Before\n```python\nfrom litellm import completion\n\nresponse = completion(\n    model=\"gemini/gemini-2.0-flash-exp-image-generation\",\n    messages=[{\"role\": \"user\", \"content\": \"Generate an image of a cat\"}],\n    modalities=[\"image\", \"text\"],\n)\n\n\nbase_64_image_data = response.choices[0].message.content\n```\n\n### After  \n```python\nfrom litellm import completion\n\nresponse = completion(\n    model=\"gemini/gemini-2.0-flash-exp-image-generation\",\n    messages=[{\"role\": \"user\", \"content\": \"Generate an image of a cat\"}],\n    modalities=[\"image\", \"text\"],\n)\n\n# Image is now available in the response\nimage_url = response.choices[0].message.images[0][\"image_url\"][\"url\"]  # \"data:image/png;base64,...\"\n```\n\n### Why the change?\n\nBecause the newer `gemini-2.5-flash-image-preview` model sends both text and image responses in the same response. This interface allows a developer to explicitly access the image or text components of the response. Before a developer would have needed to search through the message content to find the image generated by the model.\n\n**Why the change from `image` to `images`?**\nThis is to be consistent with the OpenRouter API, making sure we are using simple, well-known interfaces where possible.\n\n## Usage\n\n### Using the Python SDK\n\n**Key Change:**\n```diff\n# Before\n-- base_64_image_data = response.choices[0].message.content\n\n# After\n++ image_url = response.choices[0].message.images[0][\"image_url\"][\"url\"]\n```\n\n#### Basic Image Generation\n\n```python\nfrom litellm import completion\nimport os\n\n# Set your API key\nos.environ[\"GEMINI_API_KEY\"] = \"your-api-key\"\n\n# Generate an image\nresponse = completion(\n    model=\"gemini/gemini-2.0-flash-exp-image-generation\",\n    messages=[{\"role\": \"user\", \"content\": \"Generate an image of a cat\"}],\n    modalities=[\"image\", \"text\"],\n)\n\n# Access the generated image\nprint(response.choices[0].message.content)  # Text response (if any)\nprint(response.choices[0].message.images[0])    # Image data\n```\n\n#### Response Format\n\nThe image is returned in the `message.images` field:\n\n```python\n{\n    \"image_url\": {\n        \"url\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...\",\n        \"detail\": \"auto\"\n    },\n    \"index\": 0,\n    \"type\": \"image_url\"\n}\n```\n\n### Using the LiteLLM Proxy Server\n\n**Key Change:**\n```diff\n# Before\n-- \"content\": \"base64-image-data...\"\n\n# After  \n++ \"images\": [{\n++   \"image_url\": {\n++     \"url\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...\",\n++     \"detail\": \"auto\"\n++   },\n++   \"index\": 0,\n++   \"type\": \"image_url\"\n++ }]\n```\n\n#### Configuration Setup\n\n1. **Configure your models in `config.yaml`:**\n\n```yaml\nmodel_list:\n  - model_name: gemini-image-gen\n    litellm_params:\n      model: gemini/gemini-2.0-flash-exp-image-generation\n      api_key: os.environ/GEMINI_API_KEY\n  - model_name: vertex-image-gen  \n    litellm_params:\n      model: vertex_ai/gemini-2.5-flash-image-preview\n      vertex_project: your-project-id\n      vertex_location: us-central1\n\ngeneral_settings:\n  master_key: sk-1234  # Your proxy API key\n```\n\n2. **Start the proxy server:**\n\n```bash\nlitellm --config /path/to/config.yaml\n\n# RUNNING on http://0.0.0.0:4000\n```\n\n#### Making Requests\n\n\n[71 more lines in file. Use offset=151 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 29068,
+        "completion_tokens": 70,
+        "cached_tokens": 26488,
+        "cost_usd": 0.0017436399999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 25,
+          "pi_total_tokens": 29138
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f4856aa9",
+        "pi_parent_id": "fac76f77",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "aewXa9-CNp78vdIP88WVgAk",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 24,
+      "timestamp": "2026-12-08T11:39:24.744Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "reasoning_content": "**Investigating Connection Failures**\n\nI'm currently looking into why the `/health/test_connection` endpoint fails for the `gemini-2.5-flash-image-preview` model on Vertex AI and Google AI Studio. It appears the connection test relies on `litellm.ahealth_check`.",
+      "metrics": {
+        "prompt_tokens": 28562,
+        "completion_tokens": 222,
+        "cached_tokens": 0,
+        "cost_usd": 0.009123599999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 222,
+          "pi_total_tokens": 28784
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "7c5fc1c6",
+        "pi_parent_id": "2272605e",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "a-wXa63sC6m1kdUPhdP5yA8",
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 25,
+      "timestamp": "2026-12-08T11:39:27.263Z",
+      "source": "agent",
+      "model_name": "google/gemini-3.5-flash-lite",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "0ebf172b",
+        "pi_parent_id": "7530a289",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 297701,
+    "total_completion_tokens": 2866,
+    "total_cached_tokens": 200858,
+    "total_cost_usd": 0.04224364,
+    "total_steps": 25,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 1995,
+      "pi_total_tokens": 300567
+    }
+  }
+}
