@@ -193,3 +193,59 @@ Assumptions per SWE-rebench task:
 - **Separate budgets:** our own traces count roughly 60 flash-lite request attempts on 2026-12-08: smoke run 24, PONG tests ~4,
   interim experiments ~31 incl. 503 retries. That is close to the 28-day peak of 56 RPD, so the peak is probably that day (not
   confirmed: the page shows only the peak). Keep experiment traffic and benchmark traffic in separate day budgets.
+
+## Free provider survey (docs read 2026-12-08, research only)
+
+Goal: a free API tier with no payment needed and at least ~500 requests/day for a model that can do coding-agent work.
+Every number below is copied from the provider's own docs. "not found" means the docs I read do not state it.
+Nothing was installed and no accounts were created.
+
+| Provider | Model | Req/min | Req/day | Tokens/min | Card required? | List price $/M in / out | Doc URL |
+|---|---|---|---|---|---|---|---|
+| Groq | openai/gpt-oss-120b | 30 | 1K | 8K (TPD 200K) | not found | 0.33 / 0.71 | https://console.groq.com/docs/rate-limits , https://console.groq.com/docs/models |
+| Groq | qwen/qwen3.8-27b | 30 | 1K | 8K (TPD 200K) | not found | 0.80 / 4.00 | same |
+| Cerebras (Free Trial) | gpt-oss-120b | 5 | not found (TPD 1M) | 30K uncached / 90K total | **yes**: "$5 in free credits after adding a verified payment method" | 0.35 / 0.75 | https://inference-docs.cerebras.ai/support/rate-limits , https://inference-docs.cerebras.ai/models/openai-oss |
+| Cerebras (Free Trial) | qwen-3.8-27b | 300 | not found ("no hourly or daily token caps") | 150K uncached / 750K total | **yes** (same) | 0.99 / 1.49 | same , https://inference-docs.cerebras.ai/models/qwen-3.8-27b |
+| Mistral (Free mode) | any | n/a | n/a | n/a | API needs prepaid credits | Mistral Large 4: 0.7 / 2.1; Devstral, Codestral, Medium: not found | https://docs.mistral.ai/admin/billing-usage/usage-limits , https://docs.mistral.ai/inference/pricing |
+| GitHub Models | n/a (retired) | n/a | n/a | n/a | n/a | n/a | https://docs.github.com/en/github-models/use-github-models/prototyping-with-ai-models |
+| NVIDIA build / API Catalog | e.g. gpt-oss-120b, kimi-k2, deepseek-v4, glm-5.x, qwen2.5-coder-32b | not found | not found | not found | not found (sign-up = free Developer Program) | not found | https://docs.api.nvidia.com/nim/reference/llm-apis , https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317 |
+| Hugging Face Inference Providers | any (routed to providers) | not found | not found | not found | not stated; free users get "None" monthly credits | pass-through provider price, "no markup"; per-model prices not in docs | https://huggingface.co/docs/inference-providers/pricing |
+
+### Notes per provider
+
+- **Groq**
+  - The rate-limits page has "Free Plan Limits" and "Developer Plan Limits" tabs, but the fetched page shows only one table with no plan label. The page also says: "the limits shown below are the base limits for the Developer plan". So I could not confirm these are the Free plan numbers; treat them as unverified until you check https://console.groq.com/settings/limits.
+  - The models page lists much higher limits for gpt-oss-120b: "RATE LIMITS (DEVELOPER PLAN)" 1K RPM / 250K TPM. So the 30 / 1K / 8K row is probably the Free one, but the page doesn't say so.
+  - Tool use for both models: "Yes" (https://console.groq.com/docs/tool-use/overview).
+  - Nothing found on whether a card is needed.
+- **Cerebras**
+  - FAQ: "Is there a permanently free tier? No."
+  - A payment method is required. The $5 credit expires 30 days after activation, and "You will not be charged or automatically enrolled in paid usage" (https://www.cerebras.ai/pricing).
+  - Both public models list Tool Calling. Free context is 64K for qwen-3.8-27b.
+- **Mistral**
+  - "Free mode includes a monthly allowance for trying Vibe and Studio, but no API usage."
+  - API calls return HTTP 402 until pay-as-you-go is enabled with prepaid credits.
+  - Rate limits are shown only in the Admin Panel.
+  - The Devstral 2 / Devstral Small 2 / Codestral / Mistral Medium 3.5 model cards are marked deprecated.
+  - The mistral.ai/pricing FAQ example ($0.5 / $1.5 for Large) conflicts with the docs pricing table ($0.7 / $2.1 for Large 4). I used the table.
+- **GitHub Models**
+  - "As of July 30, 2026, GitHub Models has been fully retired. The playground, model catalog, inference API, and bring your own key (BYOK) are no longer available to any customer."
+- **NVIDIA**
+  - No numeric limits in the official docs. The only rate-limit text is a 2024 staff FAQ post: "The rate of requests will vary per model queried … please check your account at … build.nvidia.com."
+  - developer.nvidia.com/nim says "free access to NIM API endpoints for unlimited prototyping".
+  - No current credit terms or per-token prices found.
+  - Forum thread titles mention ~40 RPM, but those are user posts and I did not read them, so they are not recorded as a limit.
+- **Hugging Face**
+  - Monthly credits: free users "None", PRO "$2.00".
+  - Free users can use Inference Providers only "by purchasing credits, or by upgrading to PRO".
+  - No rate-limit numbers published.
+
+### Verdict for SWE-rebench at concurrency 1
+
+- **Only Groq** has a documented ≥500 requests/day with no documented payment step.
+- **Groq's token limits probably block agent work anyway** (if that row is the free plan, which is unconfirmed).
+  - Our one smoke task (BerriAI__litellm-14715, section 4) sent 297,701 input tokens, which is more than the 200K TPD.
+  - Late-task prompts are larger than the 8K TPM, so a single request could exceed the per-minute budget.
+- **Cerebras qwen-3.8-27b** has the most generous documented limits: 300 RPM, no daily caps, and tool calling. But it needs a payment method on file, and the $5 credit runs out after 30 days or when spent, so it does not meet "no payment needed".
+- **Mistral, GitHub Models and Hugging Face** offer no free API usage for this purpose.
+- **NVIDIA** is free to sign up, but its limits are undocumented; you would have to check build.nvidia.com after signing up.
