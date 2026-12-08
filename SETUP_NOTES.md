@@ -145,39 +145,51 @@ endpoint (`harbor-endpoint`, openai-completions) and should not hit this problem
 
 ## Free-tier limits and SWE-rebench throughput (as of 2026-12-08)
 
-| Model | RPM | TPM (input) | RPD | Source |
+Limits are **per project** ("Gemini Project"), not per API key, and each model has its own quota.
+Sources (see `interim/SOURCES.md`): **AI Studio rate-limit page (observed)** for Gemini (28-day view, seen 2026-12-08)
+and the OpenRouter limits docs.
+
+| Model | RPM | TPM (input) | RPD | Source / note |
 |---|---|---|---|---|
-| Gemini `gemini-3.5-flash-lite` | ? | **250,000** | ? | 429 body in the smoke run: `GenerateContentInputTokensPerModelPerMinute-FreeTier`, `quotaValue: 250000` |
-| Gemini `gemini-3.5-flash` | ? | ? | ? | not hit yet |
+| Gemini `gemini-3.5-flash-lite` | **15** | **250K** | **500** | AI Studio. Our 28-day peak was **21 RPM, 339.95K TPM, 56 RPD**, over the RPM/TPM limits; that's the smoke-run 429 (`quotaValue: 250000`) |
+| Gemini `gemini-3.1-flash-lite` | **15** | **250K** | **500** | AI Studio |
+| Gemini `gemini-3.6-flash` | **5** | **250K** | **20** | AI Studio |
+| Gemini `gemini-3.8-flash` | **5** | **250K** | **20** | AI Studio |
+| Gemini `gemini-3.5-flash` | not listed | not listed | not listed | Not in the observed view (behind "See more"). It works on the free key (used in the interim experiments) but its limits are unconfirmed. Assume Flash-class (5 RPM / 20 RPD) until checked |
 | OpenRouter any `:free` model | **20** | n/a | **50** (<10 credits bought) / **1,000** (≥10 credits) | openrouter.ai/docs/api-reference/limits; our key: `is_free_tier: true`, limit 50 |
 
-- **Gemini numbers aren't in the docs any more.** `ai.google.dev/gemini-api/docs/rate-limits` now redirects to
-  `aistudio.google.com/docs/rate-limits`, which says per-model limits "can be viewed in Google AI Studio"
-  (aistudio.google.com/rate-limit, needs login). TODO: read RPM/RPD there and fill in the "?" cells.
-- Gemini rules from that page:
-  - limits are **per project** (not per key);
-  - RPD resets at **midnight Pacific**;
-  - **cached input tokens count 1:1 toward TPM**.
-- **Day boundaries:** OpenRouter's daily counter is per UTC day and lags by at least a few seconds (showed 0 used right after 2 requests).
-  Whether failed requests count toward it is undocumented.
+- **Gemini rules:**
+  - RPD resets at **midnight Pacific** (rate-limits docs);
+  - **cached input tokens count 1:1 toward TPM**, so implicit caching does not stretch the free TPM;
+  - 503 "high demand" retries are extra requests. Whether failed requests count toward RPD/RPM is undocumented; assume they do.
+- **OpenRouter:** the daily counter is per UTC day and lags by at least a few seconds (showed 0 used right after 2 requests).
 - **Gemini capacity today:** many `503 high demand` errors and 1–5 min response times on gemini-3.5-flash. Pi retries 3× (2/4/8 s)
   and then gives up on that turn.
 
-### Rough tasks/day at concurrency 1
+### Tasks/day at concurrency 1
 
 Assumptions per SWE-rebench task:
-- **~50 LLM calls** (range 30–100). The smoke run made 24 calls in ~1 min of agent time before being cut off.
-- **Prompt tokens grow** from ~2k to 30k+ per call: roughly **0.5–1.5M input tokens per task** including cached tokens,
-  using a ~600k midpoint. The smoke run reached 298k in 24 calls.
-- **Plus 503 retries** on Gemini, which use up requests too.
+- **~50 LLM calls** (range 30–100). The smoke run made 24 calls before being cut off.
+- **~0.5–1.5M input tokens**, including cached; prompts grow from ~2k to 30k+ tokens.
+- **Plus 503 retries**, which add requests on Gemini.
+- Tasks/day = RPD ÷ calls/task (rounded down: a task needs its whole call budget on the same day).
 
-| Model | Binding limit | Estimate |
+| Model | Tasks/day (50 calls; range for 100–30 calls) | Per-task pacing constraint |
 |---|---|---|
-| OpenRouter `:free`, current account (50 RPD) | RPD | 50 / ~50 calls ≈ **1 task/day** (0–1; a task needing 100 calls won't finish) |
-| OpenRouter `:free` after buying ≥10 credits (1,000 RPD) | RPD | 1,000 / 50 ≈ **~20 tasks/day** (10–33). 20 RPM is not binding: Pi makes ~10–20 calls/min, so it is borderline only in bursts |
-| Gemini `gemini-3.5-flash-lite` free | TPM within a task; RPD (unknown) per day | TPM 250k/min: one task's agent loop reached ~300k tokens in its first minute, so expect **429s inside a task** unless calls are paced (~4 s/call at 20k-token prompts). Daily: **RPD / 50**; e.g. if RPD were 1,000 → ~20 tasks/day, if 250 → ~5. Fill in once RPD is known |
-| Gemini `gemini-3.5-flash` free | unknown, plus availability | Same formula; today the 503s and minutes-long calls make it impractical for benchmark runs |
+| `gemini-3.5-flash-lite` | **10** (5–16) | 15 RPM → ≥3.3 min of agent time per task. Pi unthrottled makes ~10–20 calls/min and reached 21 RPM / 340K TPM in the smoke run, so **pace to ≤15 RPM, i.e. ≥4 s between calls**. At 20–30k-token prompts, TPM 250K allows only ~8–12 calls/min, so TPM binds first late in a task: ~6–7 s between calls |
+| `gemini-3.1-flash-lite` | **10** (5–16) | same as 3.5-flash-lite (separate quota) |
+| both flash-lite models together | **20** (10–33) | only if tasks are split between models; switching *within* a task loses the cache (see `interim/OBSERVATIONS.md`) |
+| `gemini-3.6-flash` | **0** (0.2–0.7 tasks' worth) | 20 RPD < ~50 calls: **one task cannot finish in a day**; 5 RPM → ≥12 s between calls |
+| `gemini-3.8-flash` | **0** (0.2–0.7) | same as 3.6-flash |
+| `gemini-3.5-flash` | unknown | limits not listed; if Flash-class (20 RPD), same as 3.6/3.8-flash |
+| OpenRouter `:free`, current account (50 RPD) | **1** (0–1) | a 100-call task won't finish; 20 RPM, so ≥3 s between calls |
+| OpenRouter `:free` with ≥10 credits (1,000 RPD) | **20** (10–33) | 20 RPM; shared across all `:free` models |
 
-**Conclusion:** free tiers support smoke tests and plugin debugging (a handful of tasks per day), not a benchmark run.
-A meaningful SWE-rebench slice (e.g. 50 tasks × several routing configs) needs paid credits: OpenRouter ≥10 credits
-→ 1,000 RPD on `:free` models, or a paid Gemini tier.
+- **A frontier "A" config cannot run on free Gemini.** The Flash-class models (3.6/3.8-flash, probably 3.5-flash) have 20 RPD,
+  less than half the calls of one ~50-call task. Even a router that sends only ~20% of calls to the strong model would use up
+  20 RPD in about 2 tasks. Any configuration that relies on a frontier Gemini model needs a paid tier (or another paid provider).
+- **What free tiers support:** debugging and smoke tests on flash-lite (~10 tasks/day per flash-lite model, paced at ≤15 RPM),
+  not a benchmark. A meaningful slice (e.g. 50 tasks × several routing configs) needs paid credits.
+- **Separate budgets:** our own traces count roughly 60 flash-lite request attempts on 2026-12-08: smoke run 24, PONG tests ~4,
+  interim experiments ~31 incl. 503 retries. That is close to the 28-day peak of 56 RPD, so the peak is probably that day (not
+  confirmed: the page shows only the peak). Keep experiment traffic and benchmark traffic in separate day budgets.
