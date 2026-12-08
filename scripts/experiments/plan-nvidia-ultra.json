@@ -1,0 +1,11 @@
+{
+  "cwd": "/workspace/exp/repo",
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "extensions": ["/workspace/exp/payload-probe.ts"],
+  "steps": [
+    {"state": true},
+    {"prompt": "Without using tools: write a minimal JavaScript function isValidSku(s) that returns true for strings like 'ABC-0001' (3 uppercase letters, dash, 4 digits). Code only."},
+    {"state": true}
+  ]
+}

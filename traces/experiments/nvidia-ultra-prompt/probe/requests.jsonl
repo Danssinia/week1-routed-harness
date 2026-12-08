@@ -1,0 +1,1 @@
+{"seq":1,"ts":"2026-12-08T18:39:53.312Z","pi_model":"nvidia/nvidia/nemotron-3-ultra-550b-a55b","model":"nvidia/nemotron-3-ultra-550b-a55b","n_messages":2,"message_hashes":["e6c41908e720","fdefda400fb7"],"system_hash":"e6c41908e720","tools_hash":"98d02b1aa089","thinking_config":null,"thought_parts":0,"thought_signatures":0,"reasoning_fields":0,"payload_bytes":5525}

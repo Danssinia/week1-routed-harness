@@ -249,3 +249,96 @@ Nothing was installed and no accounts were created.
 - **Cerebras qwen-3.8-27b** has the most generous documented limits: 300 RPM, no daily caps, and tool calling. But it needs a payment method on file, and the $5 credit runs out after 30 days or when spent, so it does not meet "no payment needed".
 - **Mistral, GitHub Models and Hugging Face** offer no free API usage for this purpose.
 - **NVIDIA** is free to sign up, but its limits are undocumented; you would have to check build.nvidia.com after signing up.
+
+## NVIDIA build check (2026-12-08)
+
+- **Setup**
+  - Endpoint: `https://integrate.api.nvidia.com/v1` (OpenAI-compatible).
+  - Key: `NVIDIA_API_KEY` in `.env` (added to `.env.example`).
+  - Everything ran inside the `trp-pi:1.7.0` container via `docker/pi/run-pi.sh`, with only `./sandbox` mounted.
+- **Pi support**: Pi 1.7.0 has a built-in provider `nvidia` ("NVIDIA NIM", reads `NVIDIA_API_KEY`). Both models are in Pi's catalog, so no `models.json` was needed.
+- **Exact model ids** (from `GET /v1/models` and echoed back in each response):
+  - `nvidia/nemotron-3-ultra-550b-a55b`
+  - `nvidia/nemotron-3.5-lightning-30b-a3b`
+  - OpenRouter lists the same models as `nvidia/nemotron-3-ultra-550b-a55b` and `nvidia/nemotron-3.5-lightning` ("NVIDIA: Nemotron 3.5 Lightning").
+
+### 1. One coding prompt each through Pi
+
+- **What ran**: plans `scripts/experiments/plan-nvidia-{ultra,lightning}.json`. Each is a fresh Pi RPC session with the payload probe and one no-tools prompt: write `isValidSku(s)`.
+- **Traces**: `traces/experiments/nvidia-{ultra,lightning}-prompt/`.
+- **Response time**: measured from the prompt being sent to `agent_settled`.
+
+| Model | Response time | input | output | reasoning | cacheRead | cacheWrite | HTTP | Rate-limit headers |
+|---|---|---|---|---|---|---|---|---|
+| nemotron-3-ultra-550b-a55b | 4.57 s | 1,573 | 72 | 43 | 0 | 0 | 200 | none |
+| nemotron-3.5-lightning-30b-a3b | 3.57 s | 1,573 | 361 | 329 | 0 | 0 | 200 | none |
+
+- **Response headers** (all of them): `access-control-expose-headers, cache-control, connection, content-type, date, nvcf-reqid, nvcf-status, transfer-encoding, vary, x-request-id`. There are no `x-ratelimit-*` or `retry-after` headers.
+- **Cached tokens**
+  - The raw API usage does report the field: `prompt_tokens_details.cached_tokens` (see the load test).
+  - It was **0 on every call**. That is not evidence either way: no call repeated a long prefix, so caching was not actually tested.
+- **Other observations**
+  - Pi's `cost` is 0. Pi has no catalog price for the `nvidia` provider (`totalFromProvider: false`).
+  - Pi was at thinking level `medium`, but the probe shows no `reasoning`/`reasoning_effort` field in the payload. Both models still returned thinking blocks.
+
+### 2. Light load test (direct OpenAI-compatible calls, same container)
+
+- **Script**: `scripts/experiments/nvidia-load.mjs`.
+  - One non-streaming chat completion per request, with a 46-token prompt and `max_tokens` 1024.
+  - Logs status, latency, raw `usage` and all response headers. It stops at the first 429.
+  - The gap is counted from the end of one request to the start of the next.
+- **Traces**: `traces/experiments/nvidia-load/*.jsonl`.
+
+| Model | Requests | Gap | Window | Statuses | Latency min / median / max | Header names seen |
+|---|---|---|---|---|---|---|
+| nemotron-3.5-lightning-30b-a3b | 15 | 4 s | 18:40:33–18:43:05Z | 15 × 200 | 3.7 / 5.6 / 14.9 s | same set as above minus `cache-control`; `nvcf-status: fulfilled` |
+| nemotron-3-ultra-550b-a55b | 10 | 6 s | 18:43:25–18:44:51Z | 10 × 200 | 2.5 / 3.9 / 6.4 s | same |
+
+- **Errors**: no 429, no 503, no retries. No rate-limit or quota headers on any response, so the remaining quota cannot be read from responses.
+- **Token usage**
+  - Lightning reasons a lot: 313–863 reasoning tokens for a one-liner.
+  - Ultra used 37–59.
+- **What this does and doesn't show**: these limits were not reached at ~7 requests/min on Lightning and ~6 requests/min on Ultra. The true limits remain unknown.
+
+### 3. Published limits for free NVIDIA build access
+
+| Item | Finding | Source |
+|---|---|---|
+| Requests/min | not found | docs.api.nvidia.com FAQ, quickstart, model pages; `.../nim/docs/rate-limits` is 404 |
+| Requests/day | not found | same |
+| Credits (amount) | not found. The FAQ says "sign up for free credits" and "Remote API calls to NVIDIA-hosted endpoints count against trail API credits" | https://docs.api.nvidia.com/nim/docs/faq |
+| Credit expiry | not found | |
+| Card required | not found. Sign-up only makes you "a member of the Developer Program" | https://docs.api.nvidia.com/nim/docs/api-quickstart |
+| Account page | not checked: needs a browser login (`build.nvidia.com/settings/api-keys` returned 404 to an anonymous fetch) | |
+
+The only official rate-limit wording is a 2024 staff FAQ post: "The rate of requests will vary per model queried … please check your account at … build.nvidia.com" (https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317).
+
+Both model pages say: "The trial service is governed by the NVIDIA API Trial Terms of Service" (https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf, v. September 19, 2025). Relevant clauses:
+
+- **1.1**: access is "Subject to use limits defined by NVIDIA". No numbers are given.
+- **1.2**: access is "for limited trial purposes only and without use of the API Service or Generated Content in production."
+- **1.4**: "Your use of an API Service may be limited to a certain number of API access instances or by API access duration. NVIDIA may extend trial service credits … NVIDIA will deduct Credits based on your usage". Also: "you may only use the API Service for internal testing and evaluation purposes, not in production." No amount and no expiry are given.
+- **3.3**: NVIDIA collects "User Content and Generated Content to improve NVIDIA products and services, including AI models", and use "will be logged for security, fraud or abuse monitoring". **Send only public code** (SWE-rebench repos are public).
+- **4.12**: you may not use the service or its Generated Content "to develop or improve products or services that compete with the API Service."
+
+Verdict: free access is a metered trial with undisclosed limits. Our benchmark evaluation fits the "internal testing and evaluation" use, but plan around unknown per-model limits and an unknown credit balance.
+
+### 4. Published list prices (USD per 1M tokens)
+
+- **NVIDIA**: no per-token price found for its own hosted endpoints.
+- **OpenRouter paid listings**: fetched 2026-12-08 from the public API `https://openrouter.ai/api/v1/models/<id>/endpoints`. Raw output is in `traces/experiments/nvidia-load/openrouter-prices.txt`, and the script is `scripts/experiments/openrouter-prices.mjs`.
+- Model pages: https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b and https://openrouter.ai/nvidia/nemotron-3.5-lightning.
+
+| Host (OpenRouter endpoint) | Ultra in / out | Lightning in / out |
+|---|---|---|
+| Fireworks | 0.60 / 2.40 | 0.05 / 0.20 |
+| DeepInfra (Ultra fp4, Lightning bf16) | 0.50 / 2.20 | 0.06 / 0.16 |
+| Cheapest listed (Ultra: KT; Lightning: Darkbloom int4) | 0.25 / 2.00 | 0.02 / 0.096 |
+| Other listings | DeepInfra fp4/flex 0.40 / 1.76; BaseTen 0.60 / 2.40; DeepInfra fp4/priority 0.75 / 3.30 | ModelRun fp4 0.05 / 0.16; CoreWeave 0.07 / 0.20 |
+
+**Ultra / Lightning price ratio:**
+
+- **Same host (Fireworks)**: input 0.60/0.05 = **12×**, output 2.40/0.20 = **12×**. This is the cleanest like-for-like comparison.
+- **DeepInfra** (different precisions): input 8.3×, output 13.75×.
+- **Cheapest vs cheapest**: input 12.5×, output 20.8×.
+- **Per token, Lightning is ~12× cheaper.** It used 5–10× more reasoning tokens than Ultra on our trivial prompt (above), so the per-task cost gap will be smaller than 12×. Measure it on real tasks.
