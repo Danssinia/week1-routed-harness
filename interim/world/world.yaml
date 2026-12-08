@@ -1,0 +1,436 @@
+id: software/copperline-routing
+version: 1.0.0
+domain: software
+title: Copperline routing
+components:
+- id: engineer-console
+  use: builtin/ui_app@1
+  title: Engineer console
+  layout:
+    col: 0
+    row: 2
+  props:
+    team: developer-experience
+    ports:
+    - id: tasks_out
+      direction: out
+    - id: results_in
+      direction: in
+    card:
+      owner: developer-experience
+      purpose: Where Copperline engineers start coding tasks with the Pi agent and watch their results.
+      quirks:
+      - Long tasks show a spinner for minutes; that is normal for multi-step refactors.
+      - Engineers often rerun a task after an idle gap, which starts a cold prompt cache.
+- id: pi-runtime
+  use: builtin/worker@1
+  title: Pi agent runtime
+  layout:
+    col: 1
+    row: 2
+  props:
+    team: platform
+    ports:
+    - id: tasks_in
+      direction: in
+    - id: calls_out
+      direction: out
+    - id: results_in
+      direction: in
+    - id: results_out
+      direction: out
+    card:
+      owner: platform
+      purpose: Runs the Pi coding agent. Each task becomes many model calls, every one tagged with the repo path
+        it touches.
+      quirks:
+      - A single task can make 30 to 80 model calls.
+      - Calls are retried once on a provider error before the task fails.
+    source: task-queue
+    target: call-outbox
+- id: task-queue
+  use: builtin/queue@1
+  title: Task queue
+  layout:
+    col: 1
+    row: 3
+  props:
+    team: platform
+    rate_per_min: 20
+    max_attempts: 3
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    card:
+      owner: platform
+      purpose: Queue of coding tasks from the console and the eval job, labelled with the repo path they touch;
+        Pi works it.
+      quirks:
+      - Depth spikes at :15 when an eval run lands and drains within about ten minutes.
+- id: call-outbox
+  use: builtin/outbox@1
+  title: Model-call outbox
+  layout:
+    col: 2
+    row: 3
+  props:
+    team: platform
+    rate_per_min: 200
+    max_attempts: 2
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    card:
+      owner: platform
+      purpose: Pi writes every model call here; calls go on to the routing plugin through the policy floor.
+      quirks:
+      - A provider error sends a call back once before Pi gives up on it.
+- id: policy-floor
+  use: builtin/gate@1
+  title: Policy floor
+  layout:
+    col: 2
+    row: 1
+  props:
+    team: tooling
+    target: pi-runtime
+    holds:
+      task:
+      - payments
+      - auth
+    engaged: 0
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    card:
+      owner: tooling
+      purpose: Policy switch for tasks on payments/ and auth/ paths, which must always run on the strong model.
+        When engaged, Pi leaves those tasks pending instead of routing them.
+      quirks:
+      - Not engaged on a normal day; the router's floor forces the strong model and this gate is the stop switch.
+      - Matches on the task's path label, set by the console or the eval job.
+- id: routing-plugin
+  use: software/model-router@1.0.0
+  title: Routing plugin
+  layout:
+    col: 3
+    row: 2
+  props:
+    floor_paths:
+    - payments
+    - auth
+    floor_tier: 3
+    default_tier: 1
+    budget_scope: shared
+    fallback_respects_floor: true
+    max_fallbacks: 1
+    plan_rpm: 120
+    processes: 4
+    api_key: copperline-team
+    economy_model: gemini-flash-lite
+    standard_model: gemini-flash
+    premium_model: gemini-pro
+- id: routing-policy
+  use: builtin/knowledge_base@1
+  title: Routing policy and runbook
+  layout:
+    col: 3
+    row: 0
+  props:
+    team: tooling
+    ports:
+    - id: docs_out
+      direction: out
+    card:
+      owner: tooling
+      purpose: The routing policy file (tiers, floors per path, fallbacks) and the routing on-call runbook.
+      quirks:
+      - The policy file is edited by hand in PRs; the runbook lags it by a release or two.
+- id: gemini-provider
+  use: software/llm-provider@1.0.0
+  title: Gemini provider
+  layout:
+    col: 4
+    row: 1
+  props:
+    economy_model: gemini-flash-lite
+    standard_model: gemini-flash
+    premium_model: gemini-pro
+    rpm_per_key: 120
+- id: openrouter-provider
+  use: software/llm-provider@1.0.0
+  title: OpenRouter provider
+  layout:
+    col: 4
+    row: 3
+  props:
+    economy_model: gemini-flash-lite
+    standard_model: gemini-flash
+    premium_model: gemini-pro
+    rpm_per_key: 20
+- id: usage-meter
+  use: software/usage-meter@1.0.0
+  title: Usage meter
+  layout:
+    col: 5
+    row: 2
+  props:
+    daily_budget_minor: 5000
+    cached_field: cached_tokens
+- id: decision-log
+  use: builtin/audit_log@1
+  title: Decision log
+  layout:
+    col: 4
+    row: 0
+  props:
+    team: tooling
+    ports:
+    - id: in
+      direction: in
+    card:
+      owner: tooling
+      purpose: JSONL log of every routing decision (path, tier, model, effort) and the provider's receipt for it.
+      quirks:
+      - Lines land a few seconds after the call completes.
+- id: eval-jobs
+  use: builtin/scheduled_job@1
+  title: Eval jobs
+  layout:
+    col: 0
+    row: 4
+  props:
+    team: platform
+    target: eval-queue
+    minute: 15
+    keep_minutes: 1440
+    ports:
+    - id: out
+      direction: out
+    card:
+      owner: platform
+      purpose: Harbor runs of SWE-rebench tasks through Pi to track routing quality and cost.
+      schedule: Hourly at :15
+      quirks:
+      - An eval run adds a burst of calls for about ten minutes after :15.
+- id: eval-queue
+  use: builtin/message_log@1
+  title: Eval task queue
+  layout:
+    col: 0
+    row: 3
+  props:
+    team: platform
+    partitions: 4
+    rate_per_min: 30
+    retention_hours: 24
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    card:
+      owner: platform
+      purpose: Topic the hourly eval job fills with SWE-rebench tasks; Pi consumes it alongside console tasks.
+      quirks:
+      - Fills in a burst at :15 and drains over about ten minutes.
+- id: usage-export
+  use: builtin/object_store@1
+  title: Usage export
+  layout:
+    col: 5
+    row: 4
+  props:
+    team: finance
+    role: sink
+    source: eval-queue
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    card:
+      owner: finance
+      purpose: Hourly export of per-task usage and cost records, loaded into the task cost table.
+      quirks:
+      - Files land a few minutes after the hour.
+- id: task-costs
+  use: builtin/table@1
+  title: Task cost table
+  layout:
+    col: 5
+    row: 3
+  props:
+    team: finance
+    source: usage-export
+    partitioned_by: hour
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    card:
+      owner: finance
+      purpose: Hourly table of task costs (path, tiers used, tokens, cached tokens, cost) loaded from the usage
+        export. The cost dashboard reads it.
+      quirks:
+      - Rows for a task land when the task finishes, not per call.
+- id: cost-dashboard
+  use: builtin/dashboard@1
+  title: Cost dashboard
+  layout:
+    col: 6
+    row: 2
+  props:
+    team: finance
+    source: task-costs
+    metric: cost_per_task_minor
+    ratio_bp: 10000
+    ports:
+    - id: in
+      direction: in
+    card:
+      owner: finance
+      purpose: Cost per task and prompt-cache hit rate, by hour.
+      quirks:
+      - Cache hit rate dips after idle gaps, when prompt caches have expired.
+      - Cost per task jumps at :15 while eval runs are going.
+- id: oncall-chat
+  use: builtin/chat@1
+  title: Platform on-call
+  layout:
+    col: 6
+    row: 4
+  props:
+    team: platform
+    ports:
+    - id: alerts_in
+      direction: in
+    card:
+      owner: platform
+      purpose: The platform on-call channel; budget alerts and provider status posts land here.
+      quirks:
+      - The free tier returns 503 at peak hours; a few posts about it a day are normal.
+connectors:
+- id: c-floor-router
+  from: policy-floor.out
+  to: routing-plugin.tasks_in
+  kind: query
+- id: c-router-gemini
+  from: routing-plugin.requests_out
+  to: gemini-provider.requests_in
+  kind: query
+- id: c-router-openrouter
+  from: routing-plugin.requests_out
+  to: openrouter-provider.requests_in
+  kind: query
+- id: c-gemini-router
+  from: gemini-provider.responses_out
+  to: routing-plugin.responses_in
+  kind: query
+- id: c-openrouter-router
+  from: openrouter-provider.responses_out
+  to: routing-plugin.responses_in
+  kind: query
+- id: c-router-pi
+  from: routing-plugin.results_out
+  to: pi-runtime.results_in
+  kind: query
+- id: c-router-log
+  from: routing-plugin.results_out
+  to: decision-log.in
+  kind: query
+- id: c-pi-console
+  from: pi-runtime.results_out
+  to: engineer-console.results_in
+  kind: query
+- id: c-gemini-meter
+  from: gemini-provider.usage_out
+  to: usage-meter.usage_in
+  kind: stream
+- id: c-openrouter-meter
+  from: openrouter-provider.usage_out
+  to: usage-meter.usage_in
+  kind: stream
+- id: c-meter-chat
+  from: usage-meter.alerts_out
+  to: oncall-chat.alerts_in
+  kind: stream
+- id: c-policy-router
+  from: routing-policy.docs_out
+  to: policy-floor.in
+  kind: query
+- id: c-evals-queue
+  from: eval-jobs.out
+  to: eval-queue.in
+  kind: batch
+- id: c-costs-dash
+  from: task-costs.out
+  to: cost-dashboard.in
+  kind: query
+- id: c-console-queue
+  from: engineer-console.tasks_out
+  to: task-queue.in
+  kind: stream
+- id: c-evalq-queue
+  from: eval-queue.out
+  to: task-queue.in
+  kind: stream
+- id: c-queue-pi
+  from: task-queue.out
+  to: pi-runtime.tasks_in
+  kind: stream
+- id: c-pi-outbox
+  from: pi-runtime.calls_out
+  to: call-outbox.in
+  kind: stream
+- id: c-outbox-floor
+  from: call-outbox.out
+  to: policy-floor.in
+  kind: query
+- id: c-evalq-export
+  from: eval-queue.out
+  to: usage-export.in
+  kind: batch
+- id: c-export-costs
+  from: usage-export.out
+  to: task-costs.in
+  kind: batch
+context:
+  description: Copperline's AI coding-agent platform. Engineers run coding tasks with the Pi agent; a routing plugin
+    picks the model and effort for every call (with a strong-model floor for payments/ and auth/ paths), sends it
+    to Gemini or, as fallback, OpenRouter, and meters tokens, cached tokens and cost. Hourly Harbor SWE-rebench
+    eval runs exercise the same path.
+  cards:
+    routing-plugin:
+      owner: tooling
+      purpose: 'Copperline''s routing plugin: picks the model tier and effort for every Pi call by policy, with
+        floors per path and one fallback, under the shared plan budget.'
+      quirks:
+      - About a third of calls go to the economy tier on a normal day.
+      - Fallbacks to OpenRouter climb at peak hours.
+    gemini-provider:
+      owner: platform
+      purpose: Gemini API, the primary provider for all three tiers on the team key.
+      quirks:
+      - Returns occasional 429s during eval bursts at :15.
+      - Cached input tokens are billed at a tenth of the input price.
+    openrouter-provider:
+      owner: platform
+      purpose: OpenRouter, the fallback provider on a free-tier key.
+      quirks:
+      - The free tier returns 503 at peak hours.
+      - 'Low rate limit: 20 requests a minute.'
+    usage-meter:
+      owner: finance
+      purpose: Meters tokens, cached tokens and cost for every call, per key, and alerts on-call when the day's
+        budget is passed.
+      quirks:
+      - Cache hit rate dips after idle gaps.
+      - Spend resets at midnight UTC.
