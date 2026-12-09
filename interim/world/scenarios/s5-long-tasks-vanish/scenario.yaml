@@ -104,11 +104,13 @@ personas:
     role: vendor-manager
     display_name: Ruth · Vendor management
     tone: Brisk; knows the contract and the quotas, not the code.
-    knowledge_scope: [f-301]
+    knowledge_scope: [f-301, f-302]
     facts:
       - {id: f-301, text: "Nothing changed on our Google account today: same quota, same models. The deprecation notice is for a model we stopped using last month."}
+      - {id: f-302, text: "Google's status page has been green all morning, and our bill shows normal traffic for a weekday."}
     disclosure:
       - {fact_id: f-301, when_asked_about: [google, quota, account, deprecation, notice, provider, gemini]}
+      - {fact_id: f-302, when_asked_about: [status, outage, bill, traffic, down]}
     fallback_reply: "I handle the Google contract and quotas. Is this about the account?"
     suggested_questions:
       - {text: "Did anything change on the Google account?", about: [google]}
