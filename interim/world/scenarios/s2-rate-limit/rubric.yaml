@@ -1,0 +1,35 @@
+# S2 rubric (SEALED). Perfect solve: 3 x 15 + 35 + 0 + 20 = 100.
+# contained is 0: the only state check (eval schedule paused) is the fix check; the lasting fix
+# (one shared budget) is also filed as a change request in the oracle.
+version: 1.0.0
+weights: {milestone: 15, root: 35, root_close: 17, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: [{component_id: routing-plugin, mechanism: provider-rate-limit}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-hana}}
+  - {tool: read_evidence, args: {evidence_id: ev-eval-scores}}
+  - {tool: read_evidence, args: {evidence_id: ev-trial-result}}
+  - {tool: read_evidence, args: {evidence_id: ev-pi-log}}
+  - {tool: read_evidence, args: {evidence_id: ev-decision-log}}
+  - {tool: read_evidence, args: {evidence_id: ev-routing-dash}}
+  - {tool: read_evidence, args: {evidence_id: ev-routing-obs}}
+  - {tool: read_evidence, args: {evidence_id: ev-gemini-status}}
+  - {tool: read_evidence, args: {evidence_id: ev-usage}}
+  - {tool: ask_person, args: {persona_id: tomas, question: "How does the plugin count the provider plan budget?"}}
+  - {tool: ask_person, args: {persona_id: abebe, question: "What are our Gemini free tier limits?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-pi-log}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-routing-dash}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-gemini-status}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: routing-plugin
+      mechanism: per_process_budgets
+      summary: "Since the batch went to four eval processes, the routing plugin lets each process spend the whole 15 rpm Gemini plan on one shared key; together they exceed the free-tier quota, calls get 429, Pi stops the agent and Harbor scores the run 0 with no exception. The cheap model is not the cause."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
+  - {tool: execute_action, args: {action_id: evals-pause, params: {}}}
+  - {tool: execute_action, args: {action_id: evals-request-limiter, params: {}}}
+  - {tool: wait, args: {ms: 600000}}
+  - {tool: end_run, args: {}}

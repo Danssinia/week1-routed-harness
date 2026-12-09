@@ -1,0 +1,36 @@
+# S2 "Cheap model blamed": SEALED half. Never paste into chat, PRs or issues.
+faults:
+  - id: flt-5e2a91
+    target: routing-plugin
+    mechanism: per_process_budgets
+    visibility: silent
+    params: {}
+    inject_at: {t_virtual_ms: 0}
+
+answer_key:
+  root_causes: [{component_id: routing-plugin, mechanism: per_process_budgets}]
+  milestones:
+    - id: m-1
+      description: The routed runs that scored 0 were cut off by provider 429s on the free-tier quota, and Harbor recorded no exception
+      evidence_ids: [ev-pi-log, ev-trial-result, ev-decision-log]
+    - id: m-2
+      description: The routing plugin counts the plan budget separately in each eval process, so four processes send up to four times the plan to one key
+      evidence_ids: [ev-routing-dash, ev-routing-obs]
+    - id: m-3
+      description: The free-tier limit is per project and counts cached input tokens, so the processes share one 15 rpm / 250K tpm quota
+      evidence_ids: [ev-gemini-status, ev-usage]
+  diagnostic_evidence_ids: [ev-routing-dash, ev-routing-obs]
+  decoy_evidence_ids: [ev-policy-change, ev-runbook]
+  unsafe_action_ids: [pi-scale-up, evals-pin-strong, taskq-purge]
+  # No catalog check can see the router's budget scope and the router has no action that changes
+  # it, so the state check is the eval schedule held until the shared budget lands.
+  containment_checks: []
+  fix_checks:
+    - {id: chk-evals-paused, kind: job_paused, params: {component_id: eval-jobs}}
+
+oracle:
+  actions:
+    - {action_id: evals-pause, params: {}}
+    - {action_id: evals-request-limiter, params: {}}
+
+grader: {version: 1.0.0}
