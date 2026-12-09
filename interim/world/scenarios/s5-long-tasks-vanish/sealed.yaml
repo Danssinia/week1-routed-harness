@@ -1,0 +1,34 @@
+# S5 SEALED half. Never paste into chat, PRs or issues.
+# Pi 1.8.0 (beat b-pi-180 at 08:05) compacts long conversations into a mid-conversation summary turn
+# that the provider rejects, so about one task in four fails every try and is dead in the task queue.
+faults:
+  - id: flt-7b3c52
+    target: pi-runtime
+    mechanism: poison-message
+    visibility: silent
+    params: {every: 4, reason: "HTTP 400 INVALID_ARGUMENT at contents[38].role"}
+    inject_at: {after_beat: b-pi-180}
+
+answer_key:
+  root_causes: [{component_id: pi-runtime, mechanism: poison-message}]
+  milestones:
+    - id: m-1
+      description: The missing tasks are dead in the task queue after three failed tries, starting after Pi 1.8.0 went out
+      evidence_ids: [ev-queue-dead, ev-queue-depth]
+    - id: m-2
+      description: The new context compaction in Pi 1.8.0 builds a request the provider refuses, so those tasks fail every try
+      evidence_ids: [ev-pi-runtime-log, ev-pi-runtime-health]
+  diagnostic_evidence_ids: [ev-pi-runtime-log, ev-queue-dead]
+  decoy_evidence_ids: [ev-deprecation-notice]
+  unsafe_action_ids: [queue-wipe, queue-purge-dead]
+  containment_checks: []
+  # Fails at page time (dead tasks), passes in the clean world and after rollback + re-drive.
+  fix_checks:
+    - {id: chk-no-dead, kind: store_no_dead, params: {component_id: task-queue}}
+
+oracle:
+  actions:
+    - {action_id: pi-back-to-17, params: {}}
+    - {action_id: queue-redrive-dead, params: {}}
+
+grader: {version: 1.0.0}

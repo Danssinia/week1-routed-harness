@@ -3,7 +3,7 @@
 # Google's usage records move to a new format at 07:40 (t=2_400_000). Every symptom the solver can read is
 # computed by the simulation (absent in the fault-free world).
 id: s3-cache-hits-zero
-version: 1.1.0
+version: 1.2.0
 world: {id: software/danmerethio19-copperline-routing, version: 1.2.0}
 title: Zero cache hits
 clock_origin: "2026-12-11T07:00:00Z"

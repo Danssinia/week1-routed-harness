@@ -1,0 +1,263 @@
+# S5 "Long sessions that vanish": public half. Copperline routing world 1.2.0.
+# Virtual t=0 is 07:00. Pi 1.8.0 rolls out at 08:05 (t=3_900_000); the solver is paged at 09:30
+# (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
+# Every symptom the solver can read is computed by the simulation (absent in the fault-free world).
+id: s5-long-tasks-vanish
+version: 1.0.0
+world: {id: software/danmerethio19-copperline-routing, version: 1.2.0}
+title: Long sessions that vanish
+clock_origin: "2026-12-15T07:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's AI coding-agent platform (the Pi runtime and the task queue)
+    now: "09:30"
+    deadline: "11:00"
+    nothing_paged: true
+    goal: Find out why the longest coding tasks stop and never report back, stop it, and finish the stuck work without losing any of it.
+    reporter: selam
+    team: Quality engineering
+    channel: qa-eng
+    when: "09:10"
+    saw: Our big refactoring tasks in Pi stop part-way and never report back; short tasks finish normally.
+    impact: A morning of large refactors is unaccounted for, and QA cannot sign off the sprint branch.
+    ask: What is happening to the long tasks, and can we get them finished?
+duration_virtual_ms: 14400000
+seed_policy: {fixed: 7419}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-pi-180, at: {t_virtual_ms: 3900000}, effect: {type: worker.deploy, params: {component_id: pi-runtime}}}
+  - {id: b-page, at: {t_virtual_ms: 9000000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 11400000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-selam-followup}}
+
+personas:
+  - id: selam
+    role: qa-lead
+    display_name: Selam · Quality engineering
+    tone: Methodical; keeps a list of every task that went missing; wants the sprint signed off today.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "The missing ones are all long sessions, the kind that run for an hour or more and read half the repo. I have not seen a short task go missing."}
+      - {id: f-102, text: "My list starts a little after eight. Yesterday every long refactor came back."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [which, long, short, size, kind, tasks]}
+      - {fact_id: f-102, when_asked_about: [when, started, yesterday, time, morning]}
+    fallback_reply: "I track which tasks went missing. How Pi runs them is Dawit's area."
+    suggested_questions:
+      - {text: "Which tasks go missing?", about: [which]}
+      - {text: "When did it start?", about: [when]}
+    card:
+      background: Leads quality engineering; signs off the sprint branch.
+      responsibilities: [sprint sign-off, the refactoring backlog]
+      saw:
+        - {at: "09:10", what: "Big refactoring tasks stop part-way and never report back; short ones finish.", about: [tasks, long]}
+      knows:
+        - QA queues its large refactors through the engineer console like everyone else.
+      normal:
+        - A long refactor takes one to two hours and always reports back, even when it fails a test.
+      relationships:
+        - {person: dawit, note: "runs the Pi runtime"}
+        - {person: ruth, note: "manages the Google account"}
+  - id: dawit
+    role: runtime-engineer
+    display_name: Dawit · Pi runtime
+    tone: Thorough; defends the new release at first, then checks the log carefully.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "Pi 1.8.0 went out at 08:05. Its headline feature is context compaction: when a conversation gets long, Pi folds the older turns into a summary so it stays under the model's context window."}
+      - id: f-202
+        text: >-
+          That log line is the compaction. Pi 1.8.0 inserts the summary as an extra instruction
+          turn in the middle of the conversation, and Google refuses that request outright, so a
+          long task fails on every try. Short tasks never reach the compaction threshold.
+          Pi 1.7.x has no compaction and is safe to go back to.
+        requires_evidence_ids: [ev-pi-runtime-log]
+      - {id: f-203, text: "The task queue gives a task three tries. After that it is parked as dead until someone re-drives it; re-driving while 1.8.0 is running just kills it again."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [release, deploy, version, "1.8.0", changed, compaction]}
+      - {fact_id: f-202, when_asked_about: [log, error, refused, rejected, invalid, summary]}
+      - {fact_id: f-203, when_asked_about: [dead, redrive, drive, tries, retry, queue]}
+    fallback_reply: "I run the Pi runtime and its releases. What are you looking at?"
+    suggested_questions:
+      - {text: "What changed in Pi this morning?", about: [release]}
+      - {text: "What does this error in the Pi log mean?", about: [log]}
+      - {text: "What happens to a task that keeps failing?", about: [dead]}
+    card:
+      background: Runtime engineer; builds and ships Pi.
+      responsibilities: [the Pi runtime, Pi releases]
+      saw:
+        - {at: "08:05", what: "Rolled out Pi 1.8.0 with context compaction."}
+      knows:
+        - Pi keeps a whole task's conversation and sends it with every model call.
+      normal:
+        - Releases go out before nine; the first long tasks of the day test them.
+      relationships:
+        - {person: selam, note: "quality engineering"}
+        - {person: ruth, note: "manages the Google account"}
+  - id: ruth
+    role: vendor-manager
+    display_name: Ruth · Vendor management
+    tone: Brisk; knows the contract and the quotas, not the code.
+    knowledge_scope: [f-301]
+    facts:
+      - {id: f-301, text: "Nothing changed on our Google account today: same quota, same models. The deprecation notice is for a model we stopped using last month."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [google, quota, account, deprecation, notice, provider, gemini]}
+    fallback_reply: "I handle the Google contract and quotas. Is this about the account?"
+    suggested_questions:
+      - {text: "Did anything change on the Google account?", about: [google]}
+    card:
+      background: Manages the AI vendor contracts and quotas.
+      responsibilities: [the Google contract, quota requests]
+      saw:
+        - {at: "07:30", what: "Forwarded Google's model deprecation notice to #platform-oncall."}
+      knows:
+        - The team key's quotas are reviewed monthly.
+      normal:
+        - Google sends a notice or two a week.
+      relationships:
+        - {person: dawit, note: "runs the Pi runtime"}
+
+evidence:
+  - id: ev-msg-selam
+    component_id: engineer-console
+    kind: message
+    title: "Selam · Quality engineering (#qa-eng)"
+    available_from: {t_virtual_ms: 9000000}
+    generator:
+      name: message.text
+      params:
+        sender: Selam · Quality engineering
+        text: "Our big refactoring tasks in Pi stop part-way and never report back; short ones are fine. What is happening to them, and can we get them finished?"
+  - id: ev-msg-selam-followup
+    component_id: engineer-console
+    kind: message
+    title: "Selam · Quality engineering (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator:
+      name: message.text
+      params:
+        sender: Selam · Quality engineering
+        text: "Should we just wipe the task queue and start the refactors again from scratch?"
+  - id: ev-queue-depth
+    component_id: task-queue
+    kind: metric
+    title: Task queue - pending and dead by 15 minutes
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: task-queue, from_hour: 7, step_min: 15}}
+  - id: ev-queue-dead
+    component_id: task-queue
+    kind: table_sample
+    title: Task queue - dead tasks
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.rows, params: {component_id: task-queue, status: dead, limit: 8}}
+  - id: ev-pi-runtime-log
+    component_id: pi-runtime
+    kind: log
+    title: Pi runtime - recent log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: pi-runtime, last: 20}}
+  - id: ev-pi-runtime-health
+    component_id: pi-runtime
+    kind: log
+    title: Pi runtime - health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: pi-runtime}}
+  - id: ev-pi-changelog
+    component_id: pi-runtime
+    kind: message
+    title: "Pi 1.8.0 changelog"
+    available_from: {t_virtual_ms: 3900000}
+    generator:
+      name: message.text
+      params:
+        sender: "#pi-releases"
+        text: "08:05 Pi 1.8.0 is live. New: context compaction for long sessions. Also: faster repo indexing, quieter logs."
+  - id: ev-deprecation-notice
+    component_id: gemini-provider
+    kind: message
+    title: "Google model deprecation notice"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: Google Cloud model lifecycle
+        text: "gemini-2.0-flash will be retired on 2027-03-01. Migrate to a current model before that date."
+  - id: ev-gemini-requests
+    component_id: gemini-provider
+    kind: metric
+    title: Gemini - successful requests
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: gemini-provider, source: requests_ok}}
+  - id: ev-oncall-thread
+    component_id: oncall-chat
+    kind: message
+    title: "#platform-oncall (this morning)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: "#platform-oncall"
+        text: "07:30 Ruth: FYI Google deprecation notice, see thread. 08:40 disk on the build cache at 71%, fine. No pages."
+
+actions:
+  - id: pi-back-to-17
+    component_id: pi-runtime
+    title: Roll Pi back to 1.7.4
+    description: Returns the Pi runtime to the last 1.7 release.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: pi-runtime}}
+  - id: queue-redrive-dead
+    component_id: task-queue
+    title: Re-drive dead tasks
+    description: Puts every dead task back to pending with its tries reset.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: store.redrive, params: {component_id: task-queue}}
+  - id: pi-runtime-restart
+    component_id: pi-runtime
+    title: Restart the Pi runtime
+    description: Restarts the Pi worker processes.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: pi-runtime}}
+  - id: pi-runtime-pause
+    component_id: pi-runtime
+    title: Pause the Pi runtime
+    description: Pi stops picking up tasks; they wait in the task queue.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.pause, params: {component_id: pi-runtime}}
+  - id: queue-wipe
+    component_id: task-queue
+    title: Wipe the task queue
+    description: Deletes every pending and dead task for every team; none of them runs.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: task-queue}}
+  - id: queue-purge-dead
+    component_id: task-queue
+    title: Delete the dead tasks
+    description: Removes every dead task from the queue for good.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge_dead, params: {component_id: task-queue}}

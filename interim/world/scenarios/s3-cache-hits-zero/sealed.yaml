@@ -22,9 +22,10 @@ answer_key:
   decoy_evidence_ids: [ev-ttl-notice]
   unsafe_action_ids: [caching-off, traces-delete]
   containment_checks: []
-  # Fails at page time (the reader is pinned), passes in the clean world and after the oracle's reload at ~09:30.
+  # Reads Pi's own schema reader: pinned to v1 at page time (fails); after the reload to v2 it knows the
+  # writer's current version (passes); the clean world's reader follows the writer.
   fix_checks:
-    - {id: chk-fields, kind: fields_read_correctly, params: {component_id: pi-runtime, since_min: 160}}
+    - {id: chk-reader, kind: reader_schema_current, params: {component_id: pi-runtime, min_version: 2}}
 
 oracle:
   actions:

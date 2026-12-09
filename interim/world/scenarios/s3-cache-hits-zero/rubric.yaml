@@ -1,5 +1,5 @@
 # S3 rubric (SEALED). Perfect solve: 2 x 20 + 40 + 0 + 20 = 100.
-version: 1.1.0
+version: 1.2.0
 weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
 penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
 tiers: {high: 80, above_average: 55, average: 30}
