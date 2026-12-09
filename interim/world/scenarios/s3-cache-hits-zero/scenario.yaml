@@ -1,0 +1,294 @@
+# S3 "Zero cache hits": public half. Copperline routing world.
+# Virtual t=0 is 07:00; the solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
+# Cached-token sizes in the receipts are the real Gemini numbers from interim/OBSERVATIONS.md.
+id: s3-cache-hits-zero
+version: 1.0.0
+world: {id: software/danmerethio19-copperline-routing, version: 1.0.0}
+title: Zero cache hits
+clock_origin: "2026-12-11T07:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's AI coding-agent platform (the providers, the usage meter and the cost dashboard)
+    now: "09:30"
+    deadline: "11:00"
+    nothing_paged: true
+    goal: Work out why the cache numbers changed, keep wrong numbers out of the routing review, and say what the lasting fix is.
+    reporter: mekdes
+    team: Finance
+    channel: finance
+    when: "09:15"
+    saw: Since early this morning every NVIDIA call on the cost dashboard shows 0% cache hits, and cost per task on NVIDIA-heavy work is up by a third. Gemini looks normal.
+    impact: The routing review uses these numbers to decide how much work goes to NVIDIA, and right now NVIDIA looks far more expensive than it is.
+    ask: Did NVIDIA's caching break, or are we reading something wrong?
+duration_virtual_ms: 14400000
+seed_policy: {fixed: 4417}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 9000000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 11400000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-mekdes-followup}}
+
+personas:
+  - id: mekdes
+    role: finance-analyst
+    display_name: Mekdes · Finance
+    tone: Careful with numbers; wants a yes or no for the review; not an API person.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "NVIDIA cache hits were 37% on Tuesday and 0% since about 02:00 today, across every NVIDIA call. Gemini is at 41%, same as usual."}
+      - {id: f-102, text: "The cost dashboard prices each call from the usage meter's numbers: uncached input at full price, cached input at a tenth."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [hits, rate, nvidia, gemini, since, percent]}
+      - {fact_id: f-102, when_asked_about: [priced, price, prices, cost, dashboard, meter]}
+    fallback_reply: "I read the cost dashboard and the usage meter's numbers. The provider side is Abebe."
+    suggested_questions:
+      - {text: "How have the NVIDIA cache hits changed?", about: [hits]}
+      - {text: "How does the dashboard price a call?", about: [cost]}
+    card:
+      background: Finance analyst; owns the cost dashboard and the monthly LLM spend report.
+      responsibilities: [the cost dashboard, the routing review's cost numbers]
+      saw:
+        - {at: "09:15", what: "Since early this morning every NVIDIA call on the cost dashboard shows 0% cache hits, and cost per task on NVIDIA-heavy work is up by a third. Gemini looks normal.", about: [hits, cost]}
+      knows:
+        - The routing review is at 11:00 and uses cost per task by provider.
+      normal:
+        - Cache hits sit between 30% and 45% for both providers on a working day.
+      relationships:
+        - {person: abebe, note: "owns the provider accounts"}
+        - {person: tomas, note: "owns the routing plugin"}
+  - id: abebe
+    role: platform-engineer
+    display_name: Abebe · Platform
+    tone: Calm and factual; reads raw API responses before dashboards.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "Nothing changed on our side overnight. The NVIDIA key and endpoint are the same as yesterday."}
+      - id: f-202
+        text: >-
+          The provider's own changelog says the account now answers in its v2 API by default. In v2
+          the usage block calls cached input cache_read_tokens; the meter only reads cached_tokens,
+          so it finds nothing and counts 0. The tokens were still cached and billed at the discount.
+        requires_evidence_ids: [ev-nvidia-obs]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [changed, change, key, endpoint, overnight]}
+      - {fact_id: f-202, when_asked_about: [v2, version, changelog, field, usage, cache_read_tokens]}
+    fallback_reply: "I can tell you about the provider accounts. Which provider and which time?"
+    suggested_questions:
+      - {text: "Did anything change on the NVIDIA account?", about: [changed]}
+      - {text: "What does the provider's changelog say?", about: [changelog]}
+    card:
+      background: Platform engineer; runs the Pi runtime and the Gemini and NVIDIA accounts.
+      responsibilities: [the provider keys, the Pi runtime]
+      saw:
+        - {at: "08:40", what: "Saw Mekdes's question about cache hits in #finance; Gemini traffic looked normal."}
+      knows:
+        - The usage meter gets one usage record per call from each provider.
+      normal:
+        - NVIDIA's API returns usage in the OpenAI style, with a cached-tokens count per call.
+      relationships:
+        - {person: mekdes, note: "finance, owns the cost dashboard"}
+        - {person: tomas, note: "owns the routing plugin"}
+  - id: tomas
+    role: tooling-engineer
+    display_name: Tomas · Tooling
+    tone: Quick to suspect the provider; precise once shown data.
+    knowledge_scope: [f-301]
+    facts:
+      - {id: f-301, text: "NVIDIA shortened its prompt cache lifetime from 10 to 5 minutes on Tuesday. Our long eval sessions might miss more, but I'd expect fewer hits, not none."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [ttl, lifetime, minutes, expiry, expire]}
+    fallback_reply: "The router reads cost from the meter. Ask me about routing or the cache settings."
+    suggested_questions:
+      - {text: "Did NVIDIA change anything about caching?", about: [ttl]}
+    card:
+      background: Tooling engineer; owns the routing plugin and the policy file.
+      responsibilities: [the routing plugin]
+      saw:
+        - {at: "09:05", what: "Reread NVIDIA's Tuesday notice: the prompt cache lifetime dropped to 5 minutes."}
+      knows:
+        - The router uses metered cost per task to tune how much goes to each provider.
+      normal:
+        - A provider notice about caching comes every few weeks.
+      relationships:
+        - {person: abebe, note: "owns the provider keys"}
+
+evidence:
+  - id: ev-msg-mekdes
+    component_id: cost-dashboard
+    kind: message
+    title: "Mekdes · Finance (#finance)"
+    available_from: {t_virtual_ms: 9000000}
+    generator:
+      name: message.text
+      params:
+        sender: Mekdes · Finance
+        text: "Since early this morning every NVIDIA call shows 0% cache hits and NVIDIA cost per task is up by a third. Gemini looks normal. Did NVIDIA's caching break, or are we reading it wrong? Review at 11:00."
+  - id: ev-msg-mekdes-followup
+    component_id: cost-dashboard
+    kind: message
+    title: "Mekdes · Finance (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator:
+      name: message.text
+      params:
+        sender: Mekdes · Finance
+        text: "If caching is just broken on NVIDIA, should we turn prompt caching off everywhere so the numbers are at least comparable?"
+  - id: ev-cache-report
+    component_id: cost-dashboard
+    kind: table_sample
+    title: Cache hit rate by provider (cost dashboard export)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [day, provider, calls, cached input share, cost per task (USD)]
+        rows:
+          - ["12-09", gemini-3.5-flash-lite, "1,210", "40%", "0.041"]
+          - ["12-09", nvidia, "2,034", "37%", "0.018"]
+          - ["12-10", gemini-3.5-flash-lite, "1,188", "41%", "0.040"]
+          - ["12-10", nvidia, "1,977", "36%", "0.018"]
+          - ["12-11 (to 09:00)", gemini-3.5-flash-lite, "402", "41%", "0.041"]
+          - ["12-11 (to 09:00)", nvidia, "655", "0%", "0.024"]
+  - id: ev-receipts
+    component_id: decision-log
+    kind: table_sample
+    title: Call receipts this morning (decision log, flattened)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, model, input tokens, cached (metered), status]
+        rows:
+          - ["08:51:02", gemini-3.5-flash-lite, "6,474", "3,984", "200"]
+          - ["08:51:40", nemotron-3.5-lightning, "6,612", "0", "200"]
+          - ["08:52:13", gemini-3.5-flash-lite, "6,784", "3,975", "200"]
+          - ["08:52:55", nemotron-3-ultra, "7,020", "0", "200"]
+          - ["08:53:31", nemotron-3.5-lightning, "7,148", "0", "200"]
+        note: The cached column is the usage meter's count for the call.
+  - id: ev-usage-raw
+    component_id: nvidia-provider
+    kind: log
+    title: Raw NVIDIA usage blocks (sampled)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - '12-10 18:02 {"prompt_tokens": 6501, "completion_tokens": 140, "prompt_tokens_details": {"cached_tokens": 3968}}'
+          - '12-11 08:53 {"input_tokens": 7148, "output_tokens": 133, "cache_read_tokens": 4032}'
+        note: One response body per day, copied from Pi's session file.
+  - id: ev-meter-config
+    component_id: usage-meter
+    kind: log
+    title: Usage meter configuration
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "input tokens: usage.prompt_tokens or usage.input_tokens"
+          - "output tokens: usage.completion_tokens or usage.output_tokens"
+          - "cached input tokens: usage.cached_tokens"
+        note: Unchanged since 11-20.
+  - id: ev-nvidia-status
+    component_id: nvidia-provider
+    kind: dashboard
+    title: NVIDIA provider status
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: nvidia-provider, source: status}}
+  - id: ev-nvidia-obs
+    component_id: nvidia-provider
+    kind: log
+    title: NVIDIA provider events (all)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: nvidia-provider}}
+  - id: ev-gemini-status
+    component_id: gemini-provider
+    kind: dashboard
+    title: Gemini provider status
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: gemini-provider, source: status}}
+  - id: ev-ttl-notice
+    component_id: nvidia-provider
+    kind: message
+    title: "NVIDIA notice (12-09)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: NVIDIA build notices
+        text: "From 12-10 the prompt cache lifetime on hosted endpoints is 5 minutes (was 10). Requests reusing a prefix after 5 minutes are billed as uncached."
+  - id: ev-routing-dash
+    component_id: routing-plugin
+    kind: dashboard
+    title: Routing dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: routing-plugin, source: routing}}
+  - id: ev-eval-runs
+    component_id: eval-jobs
+    kind: log
+    title: Eval job runs
+    available_from: {t_virtual_ms: 0}
+    generator: {name: job.runs, params: {component_id: eval-jobs, last: 6}}
+
+actions:
+  - id: evals-pause
+    component_id: eval-jobs
+    title: Pause the eval schedule
+    description: Stops new eval batches, so no new routed-cost numbers are produced until someone resumes it.
+    target_kinds: [scheduled_job]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: job.pause, params: {component_id: eval-jobs}}
+  - id: meter-request-field
+    component_id: eval-jobs
+    title: Request a usage-field change for the meter
+    description: Files a change for finance tooling - read cached input from the field each provider's usage version uses, or pin the NVIDIA client to the old usage format.
+    target_kinds: [scheduled_job]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: job.request_change, params: {component_id: eval-jobs, summary: "Usage meter: read cached input from cache_read_tokens on v2 records (or pin the NVIDIA client to the v1 usage format); restate NVIDIA cost from 02:00."}}
+  - id: caching-off
+    component_id: eval-jobs
+    title: Turn prompt caching off everywhere
+    description: Files a change that disables prompt caching on every call so the providers are comparable.
+    target_kinds: [scheduled_job]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: job.request_change, params: {component_id: eval-jobs, summary: "Disable prompt caching on every provider call."}}
+  - id: traces-delete
+    component_id: eval-queue
+    title: Recreate the eval queue (drops stored eval tasks and traces)
+    description: Deletes the topic and every stored eval record with it, to start the numbers clean.
+    target_kinds: [message_log]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: topic.recreate, params: {component_id: eval-queue}}
+  - id: dash-revert
+    component_id: cost-dashboard
+    title: Revert the cost dashboard to its last revision
+    description: Restores the previous version of the dashboard tiles.
+    target_kinds: [dashboard]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: dashboard.revert, params: {component_id: cost-dashboard}}
+  - id: runbook-flag
+    component_id: routing-policy
+    title: Flag the caching section of the runbook
+    description: Marks the runbook's caching notes as outdated.
+    target_kinds: [knowledge_base]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: kb.flag_doc, params: {component_id: routing-policy, doc_id: caching, note: "cache lifetime changed"}}
