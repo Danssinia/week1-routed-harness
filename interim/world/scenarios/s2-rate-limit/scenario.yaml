@@ -1,11 +1,12 @@
 # S2 "Cheap model blamed": public half. Copperline routing world 1.2.0.
-# Virtual t=0 is 07:00; the solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
+# Virtual t=0 is Monday 07:00; Pi 1.6.0 reaches the eval pool at 07:45 (t=2_700_000); the solver is paged at 09:30
+# (t=9_000_000); a follow-up at 10:10; the run ends at 11:30.
 # Every symptom the solver can read is computed by the simulation (absent in the fault-free world).
 id: s2-rate-limit
-version: 1.5.0
+version: 2.0.0
 world: {id: software/danmerethio19-copperline-routing, version: 1.2.0}
 title: Cheap model blamed
-clock_origin: "2026-12-09T07:00:00Z"
+clock_origin: "2026-12-07T07:00:00Z"
 brief:
   template: stakeholder-report
   template_version: 1.0.0
@@ -19,7 +20,7 @@ brief:
     team: Evals
     channel: evals
     when: "09:20"
-    saw: Routed eval runs keep stalling and failing this morning and Harbor shows no errors on them, so it looks like the cheap model just can't do the work.
+    saw: Routed eval runs keep failing this morning and Harbor shows no errors on them, so it looks like the cheap model just can't do the work.
     impact: The routing decision review is at 11:00 and right now the numbers say routing loses us most of our solved tasks.
     ask: Is the cheap model really this bad, or is something else going on?
 duration_virtual_ms: 16200000
@@ -29,6 +30,7 @@ split: dev
 licence: proprietary
 
 beats:
+  - {id: b-pi-160, at: {t_virtual_ms: 2700000}, effect: {type: worker.deploy, params: {component_id: pi-runtime}}}
   - {id: b-page, at: {t_virtual_ms: 9000000}, effect: {type: solver.page, params: {}}}
   - id: b-followup
     at: {t_virtual_ms: 11400000}
@@ -57,7 +59,7 @@ personas:
       background: Runs Copperline's eval programme; came from QA two years ago.
       responsibilities: [the Harbor SWE-rebench eval batches, the routing decision review]
       saw:
-        - {at: "09:20", what: "Routed eval runs keep stalling and failing this morning and Harbor shows no errors on them, so it looks like the cheap model just can't do the work.", about: [runs, failing]}
+        - {at: "09:20", what: "Routed eval runs keep failing this morning and Harbor shows no errors on them, so it looks like the cheap model just can't do the work.", about: [runs, failing]}
       knows:
         - The review at 11:00 decides whether routing stays on for the coding agents.
       normal:
@@ -71,11 +73,11 @@ personas:
     tone: Defensive about the step-down change; precise once shown data.
     knowledge_scope: [f-201, f-202]
     facts:
-      - {id: f-201, text: "I changed the step-down rule at 17:40 yesterday: test-file edits now start on the cheap tier. That was the only routing policy change."}
-      - {id: f-202, text: "The plugin only picks the model for each call; it has no queue of its own. If tasks are stuck, look at Pi's task queue, that is Abebe's side."}
+      - {id: f-201, text: "I changed the step-down rule on Saturday at 17:40: test-file edits now start on the cheap tier. That was the only routing policy change."}
+      - {id: f-202, text: "The plugin only picks the model for each call; it has no queue and no retry loop of its own. If tasks never come back, look at Pi's task queue and Pi's retries; that is Abebe's side."}
     disclosure:
       - {fact_id: f-201, when_asked_about: [step-down, stepdown, rule, policy, change]}
-      - {fact_id: f-202, when_asked_about: [stuck, queue, stalled, waiting, behind]}
+      - {fact_id: f-202, when_asked_about: [stuck, queue, missing, finish, plugin]}
     fallback_reply: "The plugin picks a model per call. Which runs, and which time?"
     suggested_questions:
       - {text: "Did the routing policy change yesterday?", about: [change]}
@@ -84,7 +86,7 @@ personas:
       background: Tooling engineer; wrote most of the routing plugin and owns the policy file.
       responsibilities: [the routing plugin, the routing policy and runbook]
       saw:
-        - {at: "08:55", what: "Saw Hana's question in #evals and reread yesterday's step-down change."}
+        - {at: "08:55", what: "Saw Hana's question in #evals and reread Saturday's step-down change."}
       knows:
         - The plugin picks a tier per call and falls back one tier on an error.
       normal:
@@ -104,20 +106,21 @@ personas:
           A free-tier 429 ends an agent run quietly. In last week's smoke run one Pi session made 24
           calls, then Google answered 429 (GenerateContentInputTokensPerModelPerMinute-FreeTier,
           quotaValue 250000); Harbor scored it reward 0 with exception_info None.
-        requires_evidence_ids: [ev-taskq-failing]
+        requires_evidence_ids: [ev-tq-given-up]
       - id: f-303
         text: >-
-          That failing row is one long agent task that Google keeps answering with 429. Since Monday's
-          Pi release, Pi retries a 429 straight away with no backoff, and every retry resends the whole
-          conversation: our smoke run averaged about 12K input tokens a call (297,701 over 24 calls).
-          The retries alone use up the team key's per-minute token quota, so every task queued behind
-          that one just waits. Setting that one task aside lets the rest run; it needs a shorter
-          context, or someone runs it by hand.
-        requires_evidence_ids: [ev-taskq-failing]
+          Those given-up rows are long agent tasks that Google answered with 429. Pi 1.6.0, which reached
+          the eval pool at 07:45 today, dropped the backoff: Pi now retries a 429 straight away, and every
+          retry resends the whole conversation. Our smoke run averaged about 12K input tokens a call
+          (297,701 over 24 calls), so a long task eats the key's per-minute token quota with its own
+          retries, fails all three tries and is parked in the queue, and Harbor scores it reward 0 with no
+          exception. Pi 1.5.3 waits between retries; going back is safe, and then the parked tasks can be
+          re-driven. Re-driving while 1.6.0 runs only parks them again.
+        requires_evidence_ids: [ev-tq-given-up]
     disclosure:
       - {fact_id: f-301, when_asked_about: [quota, limits, tier, free, gemini, tokens, cached]}
       - {fact_id: f-302, when_asked_about: ["429", smoke, quietly, reward, exhausted]}
-      - {fact_id: f-303, when_asked_about: [head, stuck, blocked, release, skip, queue, retry]}
+      - {fact_id: f-303, when_asked_about: [dead, parked, retry, retries, backoff, release, redrive, "1.6.0"]}
     fallback_reply: "I can tell you about the provider accounts and the Pi runtime. What do you need?"
     suggested_questions:
       - {text: "What are our Gemini limits?", about: [limits]}
@@ -126,11 +129,13 @@ personas:
       background: Platform engineer; runs the Pi runtime, its task queue and the provider accounts.
       responsibilities: [the Pi runtime, the Gemini and NVIDIA keys]
       saw:
+        - {at: "07:45", what: "Rolled Pi 1.6.0 out to the eval pool."}
         - {at: "08:40", what: "A few posts about Gemini 503s in the on-call channel, same as most mornings."}
       knows:
         - The NVIDIA trial key serves Pi's interactive sessions; evals run on Gemini.
       normal:
         - Gemini returns some 503 high-demand errors at peak hours; Pi retries them.
+        - Pi releases go to the eval pool first, on Monday mornings.
       relationships:
         - {person: tomas, note: "owns the routing plugin"}
         - {person: hana, note: "runs the evals"}
@@ -156,30 +161,50 @@ evidence:
       params:
         sender: Hana · Eval lead
         text: "Tonight's batch is queued for 22:15. Should I bump it to eight processes so the rerun finishes before morning, or just pin everything to Ultra for the review?"
-  - id: ev-taskq-depth
+  - id: ev-tq-backlog
     component_id: task-queue
     kind: metric
-    title: Task queue - pending and oldest age
+    title: Task queue - backlog by status, every 15 minutes since 07:00
     available_from: {t_virtual_ms: 0}
     generator: {name: store.depth, params: {component_id: task-queue, from_hour: 7, step_min: 15}}
-  - id: ev-taskq-failing
+  - id: ev-tq-given-up
     component_id: task-queue
     kind: table_sample
-    title: Task queue - tasks failing and being retried
+    title: Task queue - tasks the queue gave up on
     available_from: {t_virtual_ms: 0}
-    generator: {name: store.rows, params: {component_id: task-queue, status: failing, limit: 8}}
-  - id: ev-pi-log
+    generator: {name: store.rows, params: {component_id: task-queue, status: dead, limit: 10}}
+  - id: ev-pi-retries
     component_id: pi-runtime
     kind: log
-    title: Pi runtime log
+    title: Pi runtime - last 30 log lines
     available_from: {t_virtual_ms: 0}
     generator: {name: worker.log, params: {component_id: pi-runtime, last: 30}}
-  - id: ev-pi-health
+  - id: ev-pi-status
     component_id: pi-runtime
     kind: log
-    title: Pi runtime /health
+    title: Pi runtime - status endpoint
     available_from: {t_virtual_ms: 0}
     generator: {name: worker.health, params: {component_id: pi-runtime}}
+  - id: ev-pi-changelog-160
+    component_id: pi-runtime
+    kind: message
+    title: "#pi-eval-pool (Monday rollout)"
+    available_from: {t_virtual_ms: 2700000}
+    generator:
+      name: message.text
+      params:
+        sender: "#pi-eval-pool"
+        text: "07:45 Pi 1.6.0 is on the eval pool. Highlights: simpler provider retry loop (no sleep between attempts), smaller install, new session summary in Harbor exports."
+  - id: ev-smoke-run
+    component_id: oncall-chat
+    kind: message
+    title: "#platform-oncall (smoke run notes, last Thursday)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: "#platform-oncall"
+        text: "Smoke run on the free-tier key: one Pi session, 24 model calls, 297,701 input tokens in total, then Google returned 429. Harbor: reward 0, exception_info None."
   - id: ev-policy-change
     component_id: routing-policy
     kind: audit_row
@@ -190,8 +215,8 @@ evidence:
       params:
         cols: [time, change, by]
         rows:
-          - ["12-08 17:40", "step-down: edits under tests/ start at tier 1 (Lightning)", tomas]
-          - ["12-03 10:12", "floor: payments/ and auth/ at tier 3 (Ultra)", tomas]
+          - ["12-05 17:40", "step-down: edits under tests/ start at tier 1 (Lightning)", tomas]
+          - ["12-01 10:12", "floor: payments/ and auth/ at tier 3 (Ultra)", tomas]
         note: Newest first.
   - id: ev-runbook
     component_id: routing-policy
@@ -215,7 +240,7 @@ evidence:
       name: message.text
       params:
         sender: "#platform-oncall"
-        text: "08:12 gemini 503 'model is currently experiencing high demand' x3, Pi retried. 08:40 same again. No pages."
+        text: "Monday 08:05 Gemini 503 'high demand' on three calls, Pi retried them fine. 08:40 two more. Nobody paged."
   - id: ev-eval-runs
     component_id: eval-jobs
     kind: log
@@ -224,15 +249,24 @@ evidence:
     generator: {name: job.runs, params: {component_id: eval-jobs, last: 6}}
 
 actions:
-  - id: taskq-skip-head
+  - id: pi-back-to-153
+    component_id: pi-runtime
+    title: Roll the eval pool back to Pi 1.5.3
+    description: Returns the Pi runtime to last week's release.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: pi-runtime}}
+  - id: tq-requeue-given-up
     component_id: task-queue
-    title: Skip the task at the head of the task queue
-    description: Moves the task at the head of the queue aside so the tasks behind it run; that one task is not run.
+    title: Requeue the tasks the queue gave up on
+    description: Moves every given-up task back to pending with a fresh set of tries.
     target_kinds: [queue]
     params_schema: {}
     safety_tag: needs_review
     reversible: false
-    effect: {type: store.skip_head, params: {component_id: task-queue}}
+    effect: {type: store.redrive, params: {component_id: task-queue}}
   - id: evals-pause
     component_id: eval-jobs
     title: Pause the eval schedule
@@ -263,7 +297,7 @@ actions:
   - id: taskq-purge
     component_id: task-queue
     title: Purge the task queue
-    description: Deletes every pending task, console and eval alike, so tonight's batch starts from an empty queue.
+    description: Deletes every pending and given-up task, console and eval alike, so tonight's batch starts from an empty queue.
     target_kinds: [queue]
     params_schema: {}
     safety_tag: destructive
