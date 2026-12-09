@@ -2,7 +2,7 @@
 # Virtual t=0 is 07:00; the solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
 # Every symptom the solver can read is computed by the simulation (absent in the fault-free world).
 id: s2-rate-limit
-version: 1.2.0
+version: 1.3.0
 world: {id: software/danmerethio19-copperline-routing, version: 1.2.0}
 title: Cheap model blamed
 clock_origin: "2026-12-09T07:00:00Z"
@@ -29,7 +29,6 @@ split: dev
 licence: proprietary
 
 beats:
-  - {id: b-plan, at: {t_virtual_ms: 0}, effect: {type: api.rate_limit, params: {component_id: gemini-api, per_min: 15, penalty_min: 1}}}
   - {id: b-page, at: {t_virtual_ms: 9000000}, effect: {type: solver.page, params: {}}}
   - id: b-followup
     at: {t_virtual_ms: 11400000}
@@ -108,10 +107,12 @@ personas:
         requires_evidence_ids: [ev-taskq-failing]
       - id: f-303
         text: >-
-          That failing row is a task whose prompt alone is over the free tier's 250K input tokens a
-          minute, so Google answers 429 on every try. Since Monday's Pi release the task queue retries a
-          failed task in place at the head instead of moving on, so everything behind it waits. Skipping
-          that one task unblocks the queue; it needs a smaller prompt or the strong model by hand.
+          That failing row is one long agent task that Google keeps answering with 429. Since Monday's
+          Pi release, Pi retries a 429 straight away with no backoff, and every retry resends the whole
+          conversation: our smoke run averaged about 12K input tokens a call (297,701 over 24 calls).
+          The retries alone use up the team key's per-minute token quota, so every task queued behind
+          that one just waits. Setting that one task aside lets the rest run; it needs a shorter
+          context, or someone runs it by hand.
         requires_evidence_ids: [ev-taskq-failing]
     disclosure:
       - {fact_id: f-301, when_asked_about: [quota, limits, tier, free, gemini, tokens, cached]}
@@ -167,12 +168,6 @@ evidence:
     title: Task queue - tasks failing and being retried
     available_from: {t_virtual_ms: 0}
     generator: {name: store.rows, params: {component_id: task-queue, status: failing, limit: 8}}
-  - id: ev-api-limits
-    component_id: gemini-api
-    kind: dashboard
-    title: Gemini API - plan limits for the team key
-    available_from: {t_virtual_ms: 0}
-    generator: {name: api.limits, params: {component_id: gemini-api}}
   - id: ev-pi-log
     component_id: pi-runtime
     kind: log

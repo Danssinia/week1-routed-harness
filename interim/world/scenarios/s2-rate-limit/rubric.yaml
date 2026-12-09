@@ -1,5 +1,5 @@
 # S2 rubric (SEALED). Perfect solve: 2 x 20 + 40 + 0 + 20 = 100.
-version: 1.2.0
+version: 1.3.0
 weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
 penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
 tiers: {high: 80, above_average: 55, average: 30}
@@ -10,7 +10,6 @@ oracle_trajectory:
   - {tool: read_evidence, args: {evidence_id: ev-taskq-depth}}
   - {tool: read_evidence, args: {evidence_id: ev-taskq-failing}}
   - {tool: read_evidence, args: {evidence_id: ev-pi-log}}
-  - {tool: read_evidence, args: {evidence_id: ev-api-limits}}
   - {tool: ask_person, args: {persona_id: abebe, question: "Why does the task at the head of the queue keep failing, and why is nothing behind it running?"}}
   - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-taskq-depth}}
   - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-taskq-failing}}
@@ -20,7 +19,7 @@ oracle_trajectory:
       finding_id: finding-1
       component_id: task-queue
       mechanism: head-of-line-blocking
-      summary: "One task's prompt is over the free tier's 250K input tokens a minute, so Gemini answers 429 every time. Since Monday's Pi release the task queue retries a failed task in place at the head, so every eval task behind it waits and the runs end with reward 0 and no exception. The cheap model and the step-down change are not the cause; skip the head task and fix it by hand."
+      summary: "A single long eval task is rejected by Gemini with 429. Pi resends its full history on every immediate retry, which burns the key's token quota, and the task queue will not move past it, so the eval tasks queued after it stall and end with reward 0 and no exception. The cheap model and the step-down change are not the cause; skipping the blocking task lets the queue drain."
   - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
   - {tool: execute_action, args: {action_id: taskq-skip-head, params: {}}}
   - {tool: wait, args: {ms: 1800000}}

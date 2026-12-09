@@ -1,7 +1,6 @@
 # S2 SEALED half. Never paste into chat, PRs or issues.
-# Pi's task queue retries a failed task in place at the head (since Monday's Pi release); one task that
-# Google rejects with 429 on every try (its prompt alone is over the free tier's 250K tokens a minute)
-# blocks every task behind it.
+# Since Monday's Pi release, Pi retries a 429 at once with no backoff, resending the whole conversation;
+# one long eval task keeps the key over its token quota and the task queue cannot get past it.
 faults:
   - id: flt-5e2a94
     target: task-queue

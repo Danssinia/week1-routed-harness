@@ -1,11 +1,11 @@
-# S4 "Tasks dying after the release": public half. Copperline routing world 1.2.0.
+# S4 "Tasks that never come back": public half. Copperline routing world 1.2.0.
 # Virtual t=0 is 07:00. Pi 1.7.2 (with routing plugin 0.9.0) rolls out at 08:20 (t=4_800_000); the
 # solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
 # Every symptom the solver can read is computed by the simulation (absent in the fault-free world).
 id: s4-switch-costs
-version: 1.1.0
+version: 1.2.0
 world: {id: software/danmerethio19-copperline-routing, version: 1.2.0}
-title: Tasks dying after the release
+title: Tasks that never come back
 clock_origin: "2026-12-12T07:00:00Z"
 brief:
   template: stakeholder-report
@@ -20,9 +20,9 @@ brief:
     team: Developer experience
     channel: devex
     when: "09:15"
-    saw: Since the morning release some engineers' Pi tasks fail three times and then just disappear from their console; others go through fine.
+    saw: Since this morning some engineers' Pi tasks never come back to their console; others are fine.
     impact: Engineers are re-typing tasks by hand, and nobody knows which of this morning's tasks were silently dropped.
-    ask: What is eating the tasks, and can we get the lost ones back?
+    ask: Where are those tasks going, and can we get them back?
 duration_virtual_ms: 14400000
 seed_policy: {fixed: 6203}
 ai_modes: [none, mcp_agent]
@@ -56,7 +56,7 @@ personas:
       background: Leads developer experience; owns the engineer console.
       responsibilities: [the engineer console, engineer support]
       saw:
-        - {at: "09:15", what: "Since the morning release some engineers' Pi tasks fail three times and then just disappear from their console; others go through fine.", about: [tasks, failing]}
+        - {at: "09:15", what: "Since this morning some engineers' Pi tasks never come back to their console; others are fine.", about: [tasks, failing]}
       knows:
         - Engineers start tasks from the console; Pi works them off the task queue.
       normal:
@@ -133,7 +133,7 @@ evidence:
       name: message.text
       params:
         sender: Lidya · Developer experience
-        text: "Since the morning release some Pi tasks fail three times and then vanish from the console; others are fine. What is eating them, and can we get them back?"
+        text: "Since this morning some Pi tasks never come back to the console; others are fine. Where are they going, and can we get them back?"
   - id: ev-msg-lidya-followup
     component_id: engineer-console
     kind: message
