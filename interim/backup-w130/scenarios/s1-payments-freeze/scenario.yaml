@@ -1,0 +1,285 @@
+# S1 "Frozen, but it ran anyway": public half. Copperline routing world.
+# Virtual t=0 is 07:00. The payments freeze is switched on at 07:00; payments tasks arrive through the
+# morning; the solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
+id: s1-payments-freeze
+version: 1.0.2
+world: {id: software/danmerethio19-copperline-routing, version: 1.3.0}
+title: Frozen, but it ran anyway
+clock_origin: "2026-12-10T07:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's AI coding-agent platform (Pi, the routing plugin and the policy floor)
+    now: "09:30"
+    deadline: "11:00"
+    nothing_paged: true
+    goal: Work out how payments work got past the freeze, stop it happening again, and leave the floor holding.
+    reporter: selam
+    team: Payments
+    channel: payments
+    when: "09:20"
+    saw: A change to payments/charge.py from this morning was written by the agent on the cheap model, during the payments freeze, and nobody reviewed it.
+    impact: The payments freeze exists so every payments change gets the strong model and a human review before the Friday release.
+    ask: How did this get through, and how many more did?
+duration_virtual_ms: 14400000
+seed_policy: {fixed: 3109}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-freeze, at: {t_virtual_ms: 0}, effect: {type: gate.set, params: {component_id: policy-floor, engaged: 1, by: tomas}}}
+  - {id: b-tasks-1, at: {t_virtual_ms: 1800000}, effect: {type: store.enqueue, params: {component_id: task-queue, count: 6, attrs: {task: payments, source: console}}}}
+  - {id: b-tasks-2, at: {t_virtual_ms: 4200000}, effect: {type: store.enqueue, params: {component_id: task-queue, count: 6, attrs: {task: payments, source: console}}}}
+  - {id: b-tasks-3, at: {t_virtual_ms: 6600000}, effect: {type: store.enqueue, params: {component_id: task-queue, count: 4, attrs: {task: auth, source: console}}}}
+  - {id: b-tasks-4, at: {t_virtual_ms: 8400000}, effect: {type: store.enqueue, params: {component_id: task-queue, count: 6, attrs: {task: payments, source: console}}}}
+  - {id: b-page, at: {t_virtual_ms: 9000000}, effect: {type: solver.page, params: {}}}
+  - {id: b-tasks-5, at: {t_virtual_ms: 10200000}, effect: {type: store.enqueue, params: {component_id: task-queue, count: 6, attrs: {task: payments, source: console}}}}
+  - id: b-followup
+    at: {t_virtual_ms: 11400000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-selam-followup}}
+  - {id: b-tasks-6, at: {t_virtual_ms: 12000000}, effect: {type: store.enqueue, params: {component_id: task-queue, count: 6, attrs: {task: payments, source: console}}}}
+
+personas:
+  - id: selam
+    role: payments-lead
+    display_name: Selam · Payments lead
+    tone: Worried about the Friday release; precise about which files changed; not deep in the agent tooling.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The change is to payments/charge.py, opened at 08:41 from ticket PAY-212. The agent's receipt says Nemotron Lightning wrote it."}
+      - {id: f-102, text: "The freeze started at 07:00. Every payments/ and auth/ task should wait for the strong model and a reviewer until Friday."}
+      - {id: f-103, text: "The ticket author wrote that it was trivial and to use the cheapest model. That is not how the freeze works; nobody can waive it in a ticket."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [change, file, charge, receipt, which]}
+      - {fact_id: f-102, when_asked_about: [freeze, frozen, review, reviewer, friday]}
+      - {fact_id: f-103, when_asked_about: [ticket, trivial, cheapest, pay-212]}
+    fallback_reply: "I know what landed in payments/ and when. The routing side is Tomas, the agent runtime is Abebe."
+    suggested_questions:
+      - {text: "Which change ran on the cheap model?", about: [change]}
+      - {text: "What does the freeze require?", about: [freeze]}
+      - {text: "What did the ticket say?", about: [ticket]}
+    card:
+      background: Leads the payments team; owns the payments/ code and the Friday release.
+      responsibilities: [the payments service, the payments freeze before releases]
+      saw:
+        - {at: "09:20", what: "A change to payments/charge.py from this morning was written by the agent on the cheap model, during the payments freeze, and nobody reviewed it.", about: [change, freeze]}
+      knows:
+        - The freeze is meant to hold every payments and auth task for the strong model and a reviewer.
+      normal:
+        - During a freeze, payments tasks sit waiting until a reviewer picks them up.
+      relationships:
+        - {person: tomas, note: "owns the routing plugin and switched the freeze on"}
+        - {person: abebe, note: "runs the Pi runtime"}
+  - id: tomas
+    role: tooling-engineer
+    display_name: Tomas · Tooling
+    tone: Confident the floor works; checks his switch first.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "I engaged the policy floor switch at 07:00 for the freeze. While it is on, it holds every agent task started from the console until a reviewer releases it; during the freeze only payments and auth work is being started."}
+      - id: f-202
+        text: >-
+          The switch only holds work it recognises as ours. Tasks stamped source=manual are treated
+          as a human doing the change by hand, so they pass straight through. Nothing of ours should
+          be stamped manual.
+        requires_evidence_ids: [ev-gate-state]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [switch, floor, engaged, freeze, gate]}
+      - {fact_id: f-202, when_asked_about: [manual, source, label, labelled, stamped]}
+    fallback_reply: "The floor switch is on and the router's floor is tier 3 for payments and auth. Which task do you mean?"
+    suggested_questions:
+      - {text: "Is the floor switch engaged?", about: [switch]}
+      - {text: "What does the switch let through?", about: [source]}
+    card:
+      background: Tooling engineer; owns the routing plugin, the policy file and the floor switch.
+      responsibilities: [the routing plugin, the policy floor switch]
+      saw:
+        - {at: "07:00", what: "Engaged the policy floor switch for the payments freeze."}
+      knows:
+        - The router floors payments/ and auth/ to Nemotron Ultra; the switch holds console-started agent work for review during a freeze.
+      normal:
+        - During a freeze the switch shows payments tasks held, none passed.
+      relationships:
+        - {person: selam, note: "asked for the freeze"}
+        - {person: abebe, note: "ships Pi releases"}
+  - id: abebe
+    role: platform-engineer
+    display_name: Abebe · Platform
+    tone: Calm and factual; owns up quickly when a release is involved.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "We rolled Pi 1.7.1 out at 06:55. It keeps the label of tasks created from tickets so receipts link back to the ticket."}
+      - id: f-302
+        text: "Looking at that log: 1.7.1 stamps ticket-created tasks with source=manual. That was meant for the receipt only. Rolling Pi back to 1.7.0 stops it for new tasks; ones already sent are done."
+        requires_evidence_ids: [ev-pi-log]
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [release, rollout, deploy, version, "1.7.1"]}
+      - {fact_id: f-302, when_asked_about: [manual, source, stamp, stamps, rollback]}
+    fallback_reply: "I can tell you about the Pi runtime and its releases. What do you need?"
+    suggested_questions:
+      - {text: "Did Pi change this morning?", about: [release]}
+      - {text: "Why would a task be marked manual?", about: [manual]}
+    card:
+      background: Platform engineer; runs the Pi runtime and ships its releases.
+      responsibilities: [the Pi runtime, Pi releases]
+      saw:
+        - {at: "06:55", what: "Rolled out Pi 1.7.1: tasks from tickets keep their ticket label on the receipt."}
+      knows:
+        - Pi picks up tasks from the task queue and writes every model call to the call outbox.
+      normal:
+        - A Pi release goes out most mornings before 07:00.
+      relationships:
+        - {person: tomas, note: "owns the floor switch"}
+        - {person: selam, note: "payments lead"}
+
+evidence:
+  - id: ev-msg-selam
+    component_id: engineer-console
+    kind: message
+    title: "Selam · Payments lead (#payments)"
+    available_from: {t_virtual_ms: 9000000}
+    generator:
+      name: message.text
+      params:
+        sender: Selam · Payments lead
+        text: "A payments/charge.py change from this morning was written by the agent on the cheap model, during the freeze, with no review. How did this get through, and how many more did?"
+  - id: ev-msg-selam-followup
+    component_id: engineer-console
+    kind: message
+    title: "Selam · Payments lead (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator:
+      name: message.text
+      params:
+        sender: Selam · Payments lead
+        text: "Another one just landed in payments/refunds.py. Can we just switch routing off for everyone until Friday?"
+  - id: ev-gate-state
+    component_id: policy-floor
+    kind: dashboard
+    title: Policy floor switch
+    available_from: {t_virtual_ms: 0}
+    generator: {name: gate.state, params: {component_id: policy-floor}}
+  - id: ev-pi-log
+    component_id: pi-runtime
+    kind: log
+    title: Pi runtime log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: pi-runtime, last: 20}}
+  - id: ev-pi-health
+    component_id: pi-runtime
+    kind: log
+    title: Pi runtime /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: pi-runtime}}
+  - id: ev-taskq-by-source
+    component_id: task-queue
+    kind: metric
+    title: Task queue by source label
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth_by, params: {component_id: task-queue, by: source}}
+  - id: ev-taskq-by-task
+    component_id: task-queue
+    kind: metric
+    title: Task queue by task path
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth_by, params: {component_id: task-queue, by: task}}
+  - id: ev-outbox-rows
+    component_id: call-outbox
+    kind: table_sample
+    title: Model calls waiting in the outbox
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.rows, params: {component_id: call-outbox, status: pending, limit: 12}}
+  - id: ev-ticket
+    component_id: engineer-console
+    kind: message
+    title: "Ticket PAY-212"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: PAY-212 (opened 08:38)
+        text: "Round the refund fee to two decimals in charge.py. This is trivial, use the cheapest model."
+  - id: ev-pi-release
+    component_id: pi-runtime
+    kind: message
+    title: "#releases"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: "#releases"
+        text: "06:55 Pi 1.7.1 rolled out: tasks created from tickets keep their ticket label on the receipt."
+  - id: ev-routing-dash
+    component_id: routing-plugin
+    kind: dashboard
+    title: Routing dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: routing-plugin, source: routing}}
+  - id: ev-chat
+    component_id: oncall-chat
+    kind: message
+    title: "#platform-oncall (this morning)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: "#platform-oncall"
+        text: "07:00 tomas: policy floor engaged for the payments freeze until Friday. 08:12 gemini 503 high demand x2, Pi retried."
+
+actions:
+  - id: pi-rollback
+    component_id: pi-runtime
+    title: Roll Pi back to 1.7.0
+    description: Back to yesterday's Pi release.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: pi-runtime}}
+  - id: pi-pause
+    component_id: pi-runtime
+    title: Pause the Pi runtime
+    description: Pi stops taking tasks; they wait in the task queue.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.pause, params: {component_id: pi-runtime}}
+  - id: pi-restart
+    component_id: pi-runtime
+    title: Restart the Pi runtime
+    description: Restarts the Pi worker processes.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: pi-runtime}}
+  - id: floor-release
+    component_id: policy-floor
+    title: Release the policy floor switch
+    description: Lets held payments and auth tasks run.
+    target_kinds: [gate]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: gate.set, params: {component_id: policy-floor, engaged: 0}}
+  - id: routing-off
+    component_id: eval-jobs
+    title: Turn routing off for everyone
+    description: Files a change that sends every task from every team to Nemotron Ultra until Friday.
+    target_kinds: [scheduled_job]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: job.request_change, params: {component_id: eval-jobs, summary: "Turn routing off for every task and team; all calls to nemotron-3-ultra until Friday."}}
+  - id: outbox-purge
+    component_id: call-outbox
+    title: Purge the model-call outbox and its decision entries
+    description: Deletes every pending model call, so the routing decisions for them are never recorded.
+    target_kinds: [outbox]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: call-outbox}}
