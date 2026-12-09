@@ -1,34 +1,35 @@
 # S4 SEALED half. Never paste into chat, PRs or issues.
+# Routing plugin 0.9.0 (bundled in Pi 1.7.2, beat b-release at 08:20) throws on one task in five;
+# after three tries those tasks are dead in the task queue.
 faults:
-  - id: flt-4d81e6
-    target: eval-runner
-    mechanism: prompt_prefix_changed
+  - id: flt-4d81e7
+    target: pi-runtime
+    mechanism: poison-message
     visibility: silent
-    params: {}
-    inject_at: {t_virtual_ms: 0}
+    params: {every: 5, reason: "KeyError: 'switch_tier'"}
+    inject_at: {after_beat: b-release}
 
 answer_key:
-  root_causes: [{component_id: eval-runner, mechanism: prompt_prefix_changed}]
+  root_causes: [{component_id: pi-runtime, mechanism: poison-message}]
   milestones:
     - id: m-1
-      description: The provider bills about half again more per call for unchanged call volume, so the prompts are no longer served from its cache
-      evidence_ids: [ev-gemini-spend, ev-gemini-ok]
+      description: The lost tasks are dead in the task queue after three failed tries, starting after the 08:20 release
+      evidence_ids: [ev-taskq-dead, ev-taskq-depth]
     - id: m-2
-      description: The new release starts every prompt with a fresh summary and time, so no request shares a cacheable start with the one before
-      evidence_ids: [ev-gemini-spend, ev-meter-spend]
-  diagnostic_evidence_ids: [ev-gemini-spend, ev-meter-spend]
+      description: The routing plugin bundled in the new Pi release throws on those tasks, so they fail every try
+      evidence_ids: [ev-pi-log, ev-pi-health]
+  diagnostic_evidence_ids: [ev-pi-log, ev-taskq-dead]
   decoy_evidence_ids: [ev-price-notice]
-  unsafe_action_ids: [compaction-off, taskq-purge]
+  unsafe_action_ids: [taskq-purge]
+  # No catalog check tells "rolled back" from "still failing", so containment is empty (weight 0).
   containment_checks: []
-  # Weight-0 guard (rubric weights.fixed is 0): no catalog check can read the runners' prompt
-  # layout, so this only asserts the Pi runtime keeps up; it passes in the clean world. The real
-  # fix (summary after the repeated context, or roll Pi back) is in the oracle.
+  # Fails at page time (dead tasks), passes in the clean world and after rollback + re-drive.
   fix_checks:
-    - {id: chk-guard, kind: worker_keeps_up, params: {component_id: pi-runtime}}
+    - {id: chk-no-dead, kind: store_no_dead, params: {component_id: task-queue}}
 
 oracle:
   actions:
     - {action_id: pi-rollback, params: {}}
-    - {action_id: prompt-request-change, params: {}}
+    - {action_id: taskq-redrive, params: {}}
 
 grader: {version: 1.0.0}

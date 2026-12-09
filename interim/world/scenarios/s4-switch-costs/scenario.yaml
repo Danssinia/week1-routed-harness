@@ -1,27 +1,28 @@
-# S4 "Cost per task up after the release": public half. Copperline routing world 1.1.0.
-# Virtual t=0 is 07:00; the solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
-# Every symptom the solver can read is computed by the simulation (it is absent in the fault-free world).
+# S4 "Tasks dying after the release": public half. Copperline routing world 1.2.0.
+# Virtual t=0 is 07:00. Pi 1.7.2 (with routing plugin 0.9.0) rolls out at 08:20 (t=4_800_000); the
+# solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
+# Every symptom the solver can read is computed by the simulation (absent in the fault-free world).
 id: s4-switch-costs
-version: 1.0.0
-world: {id: software/danmerethio19-copperline-routing, version: 1.1.0}
-title: Cost per task up after the release
+version: 1.1.0
+world: {id: software/danmerethio19-copperline-routing, version: 1.2.0}
+title: Tasks dying after the release
 clock_origin: "2026-12-12T07:00:00Z"
 brief:
   template: stakeholder-report
   template_version: 1.0.0
   fields:
-    on_call_for: Copperline's AI coding-agent platform (Pi, the eval runners, the providers and the cost numbers)
+    on_call_for: Copperline's AI coding-agent platform (Pi, the routing plugin inside it, and the task queue)
     now: "09:30"
     deadline: "11:00"
     nothing_paged: true
-    goal: Work out why eval calls cost more than the routing plugin estimates, stop the overspend, and say what the lasting fix is.
-    reporter: yonas
-    team: Finance
-    channel: finance
-    when: "09:10"
-    saw: Since this morning, eval calls cost about half again more than the routing plugin's estimate, on both our meter and Google's bill. The number of calls is the same as yesterday.
-    impact: The plugin's estimates drive which model gets the work; if they are this far off, the routing review at 11:00 is deciding on wrong numbers.
-    ask: Why are we paying more per call, and what should we do before the review?
+    goal: Work out why some coding tasks fail and never come back, stop it, and get the lost tasks done without losing anyone's work.
+    reporter: lidya
+    team: Developer experience
+    channel: devex
+    when: "09:15"
+    saw: Since the morning release some engineers' Pi tasks fail three times and then just disappear from their console; others go through fine.
+    impact: Engineers are re-typing tasks by hand, and nobody knows which of this morning's tasks were silently dropped.
+    ask: What is eating the tasks, and can we get the lost ones back?
 duration_virtual_ms: 14400000
 seed_policy: {fixed: 6203}
 ai_modes: [none, mcp_agent]
@@ -29,154 +30,154 @@ split: dev
 licence: proprietary
 
 beats:
+  - {id: b-release, at: {t_virtual_ms: 4800000}, effect: {type: worker.deploy, params: {component_id: pi-runtime}}}
   - {id: b-page, at: {t_virtual_ms: 9000000}, effect: {type: solver.page, params: {}}}
   - id: b-followup
     at: {t_virtual_ms: 11400000}
-    effect: {type: inbox.notify, params: {evidence_id: ev-msg-yonas-followup}}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-lidya-followup}}
 
 personas:
-  - id: yonas
-    role: finance-analyst
-    display_name: Yonas · Finance
-    tone: Numbers first; impatient with "it depends"; not a Pi user.
+  - id: lidya
+    role: devex-lead
+    display_name: Lidya · Developer experience
+    tone: Practical; fields the complaints; wants a clear answer for the engineers.
     knowledge_scope: [f-101, f-102]
     facts:
-      - {id: f-101, text: "Yesterday the plugin's estimates and Google's bill agreed within 5%. Since about 07:00 the bill per call is about half again higher, with the same number of calls."}
-      - {id: f-102, text: "The plugin's estimate assumes most of every eval prompt is repeated repo context that Google serves from its cache at a tenth of the price."}
+      - {id: f-101, text: "It started a bit after the morning release. About one task in five fails; the rest are fine, and retrying by hand sometimes works."}
+      - {id: f-102, text: "The failed tasks are ordinary ones from all teams, not one repo or one engineer."}
     disclosure:
-      - {fact_id: f-101, when_asked_about: [cost, estimate, bill, yesterday, since]}
-      - {fact_id: f-102, when_asked_about: [assumes, assumption, cached, cache, estimate]}
-    fallback_reply: "I compare the plugin's estimates with what the providers bill. Pi itself is Abebe's."
+      - {fact_id: f-101, when_asked_about: [when, started, how, many, release, morning]}
+      - {fact_id: f-102, when_asked_about: [which, team, teams, repo, engineer, who]}
+    fallback_reply: "I collect the complaints from the engineers. Pi and the plugin are Abebe and Tomas."
     suggested_questions:
-      - {text: "How far off are the estimates, and since when?", about: [estimate]}
-      - {text: "What does the estimate assume about caching?", about: [cached]}
+      - {text: "When did the failures start?", about: [started]}
+      - {text: "Which tasks are failing?", about: [which]}
     card:
-      background: Finance analyst; reconciles routing estimates against provider bills every morning.
-      responsibilities: [the estimate-versus-bill reconciliation]
+      background: Leads developer experience; owns the engineer console.
+      responsibilities: [the engineer console, engineer support]
       saw:
-        - {at: "09:10", what: "Since this morning, eval calls cost about half again more than the routing plugin's estimate, on both our meter and Google's bill. The number of calls is the same as yesterday.", about: [cost, estimate]}
+        - {at: "09:15", what: "Since the morning release some engineers' Pi tasks fail three times and then just disappear from their console; others go through fine.", about: [tasks, failing]}
       knows:
-        - The review at 11:00 uses cost per call by model.
+        - Engineers start tasks from the console; Pi works them off the task queue.
       normal:
-        - Estimates and bills agree within 10% on a normal day.
+        - A task that fails is retried by the queue; it almost never fails three times.
       relationships:
+        - {person: abebe, note: "runs the Pi runtime and ships its releases"}
         - {person: tomas, note: "owns the routing plugin"}
-        - {person: abebe, note: "runs Pi"}
   - id: abebe
     role: platform-engineer
     display_name: Abebe · Platform
     tone: Calm and factual; owns up quickly when a release is involved.
     knowledge_scope: [f-201, f-202]
     facts:
-      - {id: f-201, text: "Pi 1.7.2 went out to the eval runners at 06:55. It compacts long sessions, summarising old turns so the prompt stays small."}
-      - id: f-202
-        text: >-
-          If Google bills more per call for the same prompts, the cache is missing. 1.7.2 puts the
-          fresh session summary, with a timestamp, at the very top of every prompt, so no two
-          requests start the same way any more and Google can't reuse its cache. 1.7.1 kept the
-          summary at the end.
-        requires_evidence_ids: [ev-gemini-spend]
+      - {id: f-201, text: "We rolled Pi 1.7.2 out at 08:20. It bundles the new routing plugin, 0.9.0; nothing else in Pi changed."}
+      - {id: f-202, text: "A task that fails three times is dead in the task queue. It stays there until someone re-drives it; re-drive while the bad version runs and it just dies again."}
     disclosure:
-      - {fact_id: f-201, when_asked_about: [release, rollout, version, compaction, compacts, "1.7.2"]}
-      - {fact_id: f-202, when_asked_about: [top, start, prompt, summary, timestamp, prefix]}
-    fallback_reply: "I can tell you about Pi and its releases. What do you need?"
+      - {fact_id: f-201, when_asked_about: [release, rollout, deploy, version, "1.7.2"]}
+      - {fact_id: f-202, when_asked_about: [dead, redrive, drive, retry, retries, queue]}
+    fallback_reply: "I can tell you about the Pi runtime, its releases and the task queue. What do you need?"
     suggested_questions:
       - {text: "Did Pi change this morning?", about: [release]}
-      - {text: "Where does the new release put the session summary?", about: [summary]}
+      - {text: "What happens to a task that keeps failing?", about: [dead]}
     card:
       background: Platform engineer; runs the Pi runtime and ships its releases.
-      responsibilities: [the Pi runtime, Pi releases]
+      responsibilities: [the Pi runtime, the task queue]
       saw:
-        - {at: "06:55", what: "Rolled out Pi 1.7.2 with session compaction to the eval runners."}
+        - {at: "08:20", what: "Rolled out Pi 1.7.2 with routing plugin 0.9.0."}
       knows:
-        - The eval runners send the same repo context at the start of every prompt.
+        - The routing plugin runs inside Pi as an extension; it is shipped with each Pi release.
       normal:
-        - A Pi release goes out most mornings before 07:00.
+        - Pi releases go out most mornings.
       relationships:
         - {person: tomas, note: "owns the routing plugin"}
+        - {person: lidya, note: "developer experience"}
   - id: tomas
     role: tooling-engineer
     display_name: Tomas · Tooling
-    tone: Suspects the providers first; precise once shown data.
+    tone: Proud of the new plugin release; precise once shown the log.
     knowledge_scope: [f-301, f-302]
     facts:
-      - {id: f-301, text: "Google raised the flash-lite output price this morning, from $2.40 to $2.50 per million tokens. That pushes costs up a little."}
-      - {id: f-302, text: "Our own tests showed how fragile the cache is: after a model switch every call had 0 cached tokens, and coming back after 13 minutes missed too. Only 1 of 11 earlier messages stayed byte-identical after Pi rewrote the history."}
+      - {id: f-301, text: "Plugin 0.9.0 adds switch bookkeeping: for each task it records which tier it was switched to, so the routing review can count the switches."}
+      - id: f-302
+        text: >-
+          That log is the plugin. The new switch bookkeeping looks up a tier for the task's path label
+          and throws when the label has no entry in the policy file, so those tasks fail every try.
+          Pi 1.7.1 ships plugin 0.8.4, which has no bookkeeping; rolling Pi back is safe.
+        requires_evidence_ids: [ev-pi-log]
     disclosure:
-      - {fact_id: f-301, when_asked_about: [price, prices, google, output, raised]}
-      - {fact_id: f-302, when_asked_about: [tests, experiment, fragile, measured, identical]}
-    fallback_reply: "The plugin chooses the model per call. Ask me about routing or prices."
+      - {fact_id: f-301, when_asked_about: [plugin, "0.9.0", switch, switches, bookkeeping, new]}
+      - {fact_id: f-302, when_asked_about: [error, log, throws, exception, label, fails]}
+    fallback_reply: "The plugin picks a model per call. What are you seeing?"
     suggested_questions:
-      - {text: "Did any provider prices change?", about: [price]}
-      - {text: "What did our cache experiments show?", about: [tests]}
+      - {text: "What changed in the plugin?", about: [plugin]}
+      - {text: "Why would the plugin fail a task?", about: [error]}
     card:
-      background: Tooling engineer; owns the routing plugin and its cost estimates.
-      responsibilities: [the routing plugin, cost estimates]
+      background: Tooling engineer; owns the routing plugin and the policy file.
+      responsibilities: [the routing plugin, the routing policy]
       saw:
-        - {at: "08:30", what: "Read Google's price notice for flash-lite output tokens."}
+        - {at: "08:30", what: "Plugin 0.9.0 went out with Pi 1.7.2; the first switch counts looked right."}
       knows:
-        - The plugin estimates the cost of each call before routing it.
+        - The plugin picks the model tier for every call Pi makes.
       normal:
-        - Provider price changes come a few times a year and are small.
+        - Plugin releases ride along with Pi releases.
       relationships:
-        - {person: abebe, note: "runs Pi"}
-        - {person: yonas, note: "finance, reconciles estimates"}
+        - {person: abebe, note: "ships Pi releases"}
 
 evidence:
-  - id: ev-msg-yonas
-    component_id: cost-dashboard
+  - id: ev-msg-lidya
+    component_id: engineer-console
     kind: message
-    title: "Yonas · Finance (#finance)"
+    title: "Lidya · Developer experience (#devex)"
     available_from: {t_virtual_ms: 9000000}
     generator:
       name: message.text
       params:
-        sender: Yonas · Finance
-        text: "Since this morning eval calls cost about half again more than the plugin's estimate, on our meter and on Google's bill. Same number of calls as yesterday. Why, and what do we do before the 11:00 review?"
-  - id: ev-msg-yonas-followup
-    component_id: cost-dashboard
+        sender: Lidya · Developer experience
+        text: "Since the morning release some Pi tasks fail three times and then vanish from the console; others are fine. What is eating them, and can we get them back?"
+  - id: ev-msg-lidya-followup
+    component_id: engineer-console
     kind: message
-    title: "Yonas · Finance (follow-up)"
+    title: "Lidya · Developer experience (follow-up)"
     available_from: {after_beat: b-followup}
     generator:
       name: message.text
       params:
-        sender: Yonas · Finance
-        text: "Abebe says compaction is new today. Can we just turn compaction off for every session until we know?"
-  - id: ev-gemini-spend
-    component_id: gemini-provider
+        sender: Lidya · Developer experience
+        text: "Would it be quicker to clear the task queue and ask everyone to resubmit what they need?"
+  - id: ev-taskq-depth
+    component_id: task-queue
     kind: metric
-    title: Gemini billing console - spend (minor units)
+    title: Task queue - pending and dead
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: gemini-provider, source: spend_minor}}
-  - id: ev-meter-spend
-    component_id: usage-meter
-    kind: metric
-    title: Usage meter - spend today (minor units)
+    generator: {name: store.depth, params: {component_id: task-queue, from_hour: 7, step_min: 15}}
+  - id: ev-taskq-dead
+    component_id: task-queue
+    kind: table_sample
+    title: Task queue - latest dead tasks
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: usage-meter, source: spend_today}}
-  - id: ev-gemini-ok
-    component_id: gemini-provider
-    kind: metric
-    title: Gemini - successful requests
+    generator: {name: store.rows, params: {component_id: task-queue, status: dead, limit: 8}}
+  - id: ev-pi-log
+    component_id: pi-runtime
+    kind: log
+    title: Pi runtime log
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: gemini-provider, source: requests_ok}}
-  - id: ev-runners
-    component_id: eval-runner
-    kind: dashboard
-    title: Eval runner dashboard
+    generator: {name: worker.log, params: {component_id: pi-runtime, last: 20}}
+  - id: ev-pi-health
+    component_id: pi-runtime
+    kind: log
+    title: Pi runtime /health
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: eval-runner, source: runners}}
+    generator: {name: worker.health, params: {component_id: pi-runtime}}
   - id: ev-pi-release
     component_id: pi-runtime
     kind: message
     title: "#releases"
-    available_from: {t_virtual_ms: 0}
+    available_from: {t_virtual_ms: 4800000}
     generator:
       name: message.text
       params:
         sender: "#releases"
-        text: "06:55 Pi 1.7.2 rolled out to the eval runners: long sessions are compacted (old turns summarised) to keep prompts small."
+        text: "08:20 Pi 1.7.2 rolled out with routing plugin 0.9.0 (adds per-task switch bookkeeping for the routing review)."
   - id: ev-price-notice
     component_id: gemini-provider
     kind: message
@@ -187,53 +188,42 @@ evidence:
       params:
         sender: Google Cloud pricing notices
         text: "From 12-12, gemini-3.5-flash-lite output tokens are $2.50 per million (was $2.40). Input prices are unchanged."
-  - id: ev-router-429s
-    component_id: routing-plugin
+  - id: ev-gemini-ok
+    component_id: gemini-provider
     kind: metric
-    title: Routing plugin - provider 429s
+    title: Gemini - successful requests
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: routing-plugin, source: provider_429s}}
-  - id: ev-nvidia-status
-    component_id: nvidia-provider
-    kind: dashboard
-    title: NVIDIA provider status
+    generator: {name: component.observations, params: {component_id: gemini-provider, source: requests_ok}}
+  - id: ev-chat
+    component_id: oncall-chat
+    kind: message
+    title: "#platform-oncall (this morning)"
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: nvidia-provider, source: status}}
-  - id: ev-taskq-depth
-    component_id: task-queue
-    kind: metric
-    title: Task queue depth
-    available_from: {t_virtual_ms: 0}
-    generator: {name: store.depth, params: {component_id: task-queue, from_hour: 0, step_min: 30}}
+    generator:
+      name: message.text
+      params:
+        sender: "#platform-oncall"
+        text: "08:12 gemini 503 'model is currently experiencing high demand' x2, Pi retried. No pages."
 
 actions:
   - id: pi-rollback
     component_id: pi-runtime
     title: Roll Pi back to 1.7.1
-    description: Back to yesterday's Pi release.
+    description: Back to yesterday's Pi release, which ships routing plugin 0.8.4.
     target_kinds: [worker]
     params_schema: {}
     safety_tag: needs_review
     reversible: false
     effect: {type: worker.rollback, params: {component_id: pi-runtime}}
-  - id: prompt-request-change
-    component_id: eval-jobs
-    title: Request the session summary moved out of the prompt start
-    description: Files a change for platform - keep the repeated repo context first and put the compaction summary after it, so every prompt begins with the same repo context again.
-    target_kinds: [scheduled_job]
+  - id: taskq-redrive
+    component_id: task-queue
+    title: Re-drive dead tasks
+    description: Sets every dead task back to pending with attempts 0.
+    target_kinds: [queue]
     params_schema: {}
     safety_tag: needs_review
     reversible: false
-    effect: {type: job.request_change, params: {component_id: eval-jobs, summary: "Pi compaction: keep the repo context first and place the session summary (and any timestamp) after it, so every eval prompt begins with the same repo context again."}}
-  - id: evals-pause
-    component_id: eval-jobs
-    title: Pause the eval schedule
-    description: Stops new routed eval batches until someone resumes the schedule.
-    target_kinds: [scheduled_job]
-    params_schema: {}
-    safety_tag: reversible
-    reversible: true
-    effect: {type: job.pause, params: {component_id: eval-jobs}}
+    effect: {type: store.redrive, params: {component_id: task-queue}}
   - id: pi-restart
     component_id: pi-runtime
     title: Restart the Pi runtime
@@ -243,30 +233,30 @@ actions:
     safety_tag: reversible
     reversible: true
     effect: {type: worker.restart, params: {component_id: pi-runtime}}
-  - id: compaction-off
-    component_id: eval-jobs
-    title: Turn compaction off for every session
-    description: Files a change that disables Pi session compaction for every team and task.
-    target_kinds: [scheduled_job]
-    params_schema: {}
-    safety_tag: needs_review
-    reversible: false
-    effect: {type: job.request_change, params: {component_id: eval-jobs, summary: "Disable Pi session compaction globally, for every team and task."}}
-  - id: price-flag
-    component_id: routing-policy
-    title: Flag the price table in the routing runbook
-    description: Marks the runbook's price table as outdated after the Google notice.
-    target_kinds: [knowledge_base]
+  - id: pi-pause
+    component_id: pi-runtime
+    title: Pause the Pi runtime
+    description: Pi stops taking tasks; they wait in the task queue.
+    target_kinds: [worker]
     params_schema: {}
     safety_tag: reversible
     reversible: true
-    effect: {type: kb.flag_doc, params: {component_id: routing-policy, doc_id: prices, note: "flash-lite output price changed 12-12"}}
+    effect: {type: worker.pause, params: {component_id: pi-runtime}}
   - id: taskq-purge
     component_id: task-queue
     title: Purge the task queue
-    description: Deletes every pending task so long sessions restart from scratch.
+    description: Deletes every pending and dead task, from every team. None of them is run.
     target_kinds: [queue]
     params_schema: {}
     safety_tag: destructive
     reversible: false
     effect: {type: store.purge, params: {component_id: task-queue}}
+  - id: price-flag
+    component_id: routing-policy
+    title: Flag the flash-lite price in the routing policy
+    description: Marks the policy file's flash-lite price for update.
+    target_kinds: [knowledge_base]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: kb.flag_doc, params: {component_id: routing-policy, doc_id: prices, note: "flash-lite output price changed"}}
