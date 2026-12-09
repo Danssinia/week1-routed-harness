@@ -2,7 +2,7 @@
 # Virtual t=0 is 07:00; the solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
 # Every symptom the solver can read is computed by the simulation (absent in the fault-free world).
 id: s2-rate-limit
-version: 1.4.0
+version: 1.5.0
 world: {id: software/danmerethio19-copperline-routing, version: 1.2.0}
 title: Cheap model blamed
 clock_origin: "2026-12-09T07:00:00Z"
@@ -12,7 +12,7 @@ brief:
   fields:
     on_call_for: Copperline's AI coding-agent platform (the Pi runtime, its task queue, the routing plugin and the providers)
     now: "09:30"
-    deadline: "11:00"
+    deadline: "11:30"
     nothing_paged: true
     goal: Work out why routed eval runs are failing, stop the damage to tonight's batch, and say what the lasting fix is.
     reporter: hana
@@ -22,7 +22,7 @@ brief:
     saw: Routed eval runs keep stalling and failing this morning and Harbor shows no errors on them, so it looks like the cheap model just can't do the work.
     impact: The routing decision review is at 11:00 and right now the numbers say routing loses us most of our solved tasks.
     ask: Is the cheap model really this bad, or is something else going on?
-duration_virtual_ms: 14400000
+duration_virtual_ms: 16200000
 seed_policy: {fixed: 5207}
 ai_modes: [none, mcp_agent]
 split: dev
