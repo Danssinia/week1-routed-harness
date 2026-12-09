@@ -1,5 +1,5 @@
 id: software/danmerethio19-copperline-routing
-version: 1.1.0
+version: 1.2.0
 domain: software
 title: Copperline routing
 components:
@@ -48,6 +48,8 @@ components:
       - Calls are retried once on a provider error before the task fails.
     source: task-queue
     target: call-outbox
+    calls:
+    - gemini-api
 - id: task-queue
   use: builtin/queue@1
   title: Task queue
@@ -341,6 +343,36 @@ components:
       purpose: The platform on-call channel; budget alerts and provider status posts land here.
       quirks:
       - Gemini's free tier returns 503 at peak hours; a few posts about it a day are normal.
+- id: gemini-api
+  use: builtin/external_api@1
+  title: Gemini API (Pi's direct calls)
+  layout:
+    col: 1
+    row: 0
+  props:
+    team: platform
+    ports:
+    - id: in
+      direction: in
+    card:
+      owner: platform
+      purpose: Google's Gemini endpoint as Pi calls it directly for its in-task model calls, on the shared Copperline team key.
+      quirks:
+      - The team key's plan allows a fixed number of requests a minute across every Pi process together.
+      - A 429 from Google means the key is over its plan for that minute; Pi retries once.
+- id: gemini-usage-api
+  use: builtin/service@1
+  title: Gemini usage records
+  layout:
+    col: 0
+    row: 0
+  props:
+    team: platform
+    card:
+      owner: platform
+      purpose: The usage block Google returns with every Gemini call (input, cached input and output tokens), which Pi parses into its cost receipts.
+      quirks:
+      - Google versions the usage format; Pi's parser resolves the format from the schema registry.
 connectors:
 - id: c-floor-router
   from: policy-floor.out

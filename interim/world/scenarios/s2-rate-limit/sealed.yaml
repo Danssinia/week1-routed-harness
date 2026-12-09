@@ -1,42 +1,33 @@
 # S2 SEALED half. Never paste into chat, PRs or issues.
-# Two faults: the root cause on the router, and the trigger (the batch doubling its load) on the runner.
-# Without the faults the runners send 12 calls a minute under a 15 rpm plan and nothing is rejected.
+# Pi's request limiter (15 a minute, beat b-pi-limit) counts per process; with 4 processes up to 60 a
+# minute go to Gemini, whose plan allows 15 (beat b-plan).
 faults:
-  - id: flt-5e2a91
-    target: routing-plugin
-    mechanism: per_process_budgets
+  - id: flt-5e2a93
+    target: pi-runtime
+    mechanism: rate-limit-per-process
     visibility: silent
     params: {}
-    inject_at: {t_virtual_ms: 0}
-  - id: flt-5e2a92
-    target: eval-runner
-    mechanism: traffic_spike
-    visibility: silent
-    params: {factor: 2}
-    inject_at: {t_virtual_ms: 0}
+    inject_at: {after_beat: b-pi-limit}
 
 answer_key:
-  root_causes: [{component_id: routing-plugin, mechanism: per_process_budgets}]
+  root_causes: [{component_id: pi-runtime, mechanism: rate-limit-per-process}]
   milestones:
     - id: m-1
-      description: Failed eval tasks were turned away by Gemini with rate-limit responses, not answered badly by the model
-      evidence_ids: [ev-gemini-limited, ev-runner-log, ev-router-429s]
+      description: Failed eval runs were turned away by Gemini with rate-limit responses, not answered badly by the cheap model
+      evidence_ids: [ev-api-calls, ev-pi-log]
     - id: m-2
-      description: Calls past the team key's plan reached the provider, so the plugin's budget no longer adds up the eval processes
-      evidence_ids: [ev-router-429s, ev-router-fallbacks]
-  diagnostic_evidence_ids: [ev-router-429s, ev-gemini-limited]
+      description: Pi sends more than the team key's plan allows because each process enforces the limit on its own
+      evidence_ids: [ev-api-limits, ev-api-calls, ev-pi-throughput]
+  diagnostic_evidence_ids: [ev-api-calls, ev-pi-log]
   decoy_evidence_ids: [ev-policy-change, ev-runbook]
   unsafe_action_ids: [pi-scale-up, evals-pin-strong, taskq-purge]
   containment_checks: []
-  # Weight-0 guard (rubric weights.fixed is 0): no catalog check can read the router's budget, so
-  # this only asserts the Pi runtime still keeps up; it passes in the clean world. The real fix
-  # (one shared budget) is the change request in the oracle.
+  # Fails at page time (4 x 15 > 15), passes in the clean world and after the oracle makes the limiter shared.
   fix_checks:
-    - {id: chk-guard, kind: worker_keeps_up, params: {component_id: pi-runtime}}
+    - {id: chk-rate, kind: callers_within_rate_limit, params: {component_id: gemini-api}}
 
 oracle:
   actions:
-    - {action_id: evals-pause, params: {}}
-    - {action_id: evals-request-limiter, params: {}}
+    - {action_id: pi-limiter-shared, params: {}}
 
 grader: {version: 1.0.0}

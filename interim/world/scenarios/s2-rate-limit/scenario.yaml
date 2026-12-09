@@ -1,16 +1,16 @@
-# S2 "Cheap model blamed": public half. Copperline routing world 1.1.0.
+# S2 "Cheap model blamed": public half. Copperline routing world 1.2.0.
 # Virtual t=0 is 07:00; the solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
 # Every symptom the solver can read is computed by the simulation (it is absent in the fault-free world).
 id: s2-rate-limit
-version: 1.0.0
-world: {id: software/danmerethio19-copperline-routing, version: 1.1.0}
+version: 1.1.0
+world: {id: software/danmerethio19-copperline-routing, version: 1.2.0}
 title: Cheap model blamed
 clock_origin: "2026-12-09T07:00:00Z"
 brief:
   template: stakeholder-report
   template_version: 1.0.0
   fields:
-    on_call_for: Copperline's AI coding-agent platform (the Harbor eval runners, the routing plugin and the providers)
+    on_call_for: Copperline's AI coding-agent platform (the Pi runtime, the routing plugin and the providers)
     now: "09:30"
     deadline: "11:00"
     nothing_paged: true
@@ -29,6 +29,8 @@ split: dev
 licence: proprietary
 
 beats:
+  - {id: b-plan, at: {t_virtual_ms: 0}, effect: {type: api.rate_limit, params: {component_id: gemini-api, per_min: 15, penalty_min: 1}}}
+  - {id: b-pi-limit, at: {t_virtual_ms: 0}, effect: {type: worker.throttle, params: {component_id: pi-runtime, per_min: 15, replicas: 4}}}
   - {id: b-page, at: {t_virtual_ms: 9000000}, effect: {type: solver.page, params: {}}}
   - id: b-followup
     at: {t_virtual_ms: 11400000}
@@ -42,7 +44,7 @@ personas:
     knowledge_scope: [f-101, f-102, f-103]
     facts:
       - {id: f-101, text: "On a normal night routed runs solve within two or three tasks of the strong-only baseline. This morning far fewer are finishing at all."}
-      - {id: f-102, text: "Last night we doubled how many tasks each eval process sends a minute so the batch finishes before the review. Same four processes, same tasks."}
+      - {id: f-102, text: "We did not change the batch: same four Pi processes and the same tasks as every night."}
       - {id: f-103, text: "Harbor's error column is empty for every run. The failed ones just end with reward 0."}
     disclosure:
       - {fact_id: f-101, when_asked_about: [scores, score, solved, numbers, baseline]}
@@ -72,20 +74,14 @@ personas:
     knowledge_scope: [f-201, f-202]
     facts:
       - {id: f-201, text: "I changed the step-down rule at 17:40 yesterday: test-file edits now start on the cheap tier. That was the only routing policy change."}
-      - id: f-202
-        text: >-
-          If Gemini itself is answering 429, the plugin let more through than the plan allows. The
-          plan is meant to be one budget of 15 a minute for the whole team key. Monday's plugin
-          release moved that check into each eval process, and with four of them nothing adds the
-          counts up any more.
-        requires_evidence_ids: [ev-router-429s]
+      - {id: f-202, text: "The plugin only picks the model for each call. Keeping Pi under the provider's plan is Pi's own request limiter, in the runtime; that is Abebe's side."}
     disclosure:
       - {fact_id: f-201, when_asked_about: [step-down, stepdown, rule, policy, change]}
-      - {fact_id: f-202, when_asked_about: [budget, plan, limiter, limit, count, counts, release]}
+      - {fact_id: f-202, when_asked_about: [budget, plan, limiter, limit, quota]}
     fallback_reply: "The plugin picks a model per call. Which runs, and which time?"
     suggested_questions:
       - {text: "Did the routing policy change yesterday?", about: [change]}
-      - {text: "How does the plugin keep us under the provider's plan?", about: [budget]}
+      - {text: "What keeps us under the provider's plan?", about: [budget]}
     card:
       background: Tooling engineer; wrote most of the routing plugin and owns the policy file.
       responsibilities: [the routing plugin, the routing policy and runbook]
@@ -102,7 +98,7 @@ personas:
     role: platform-engineer
     display_name: Abebe · Platform
     tone: Calm and factual; talks in limits and numbers.
-    knowledge_scope: [f-301, f-302]
+    knowledge_scope: [f-301, f-302, f-303]
     facts:
       - {id: f-301, text: "Our Gemini key is on the AI Studio free tier: 15 requests and 250K input tokens a minute for flash-lite, per project, not per key. Cached input tokens count toward the 250K the same as uncached ones."}
       - id: f-302
@@ -110,16 +106,23 @@ personas:
           A free-tier 429 ends an agent run quietly. In last week's smoke run one Pi session made 24
           calls, then Google answered 429 (GenerateContentInputTokensPerModelPerMinute-FreeTier,
           quotaValue 250000); Harbor scored it reward 0 with exception_info None.
-        requires_evidence_ids: [ev-gemini-limited]
+        requires_evidence_ids: [ev-api-calls]
+      - id: f-303
+        text: >-
+          Pi's limiter is set to 15 a minute for the team key. If Google is turning calls away, more than
+          that is going out. Monday's Pi release moved the limiter into each process, so each of the four
+          processes now allows 15 on its own. Switching it back to one shared limit fixes it.
+        requires_evidence_ids: [ev-pi-log]
     disclosure:
       - {fact_id: f-301, when_asked_about: [quota, limits, tier, free, gemini, tokens, cached]}
       - {fact_id: f-302, when_asked_about: ["429", smoke, quietly, reward, exhausted]}
+      - {fact_id: f-303, when_asked_about: [limiter, limit, release, processes, process, shared]}
     fallback_reply: "I can tell you about the provider accounts and the Pi runtime. What do you need?"
     suggested_questions:
       - {text: "What are our Gemini limits?", about: [limits]}
       - {text: "What does a 429 do to an agent run?", about: ["429"]}
     card:
-      background: Platform engineer; runs the Pi runtime and the provider accounts.
+      background: Platform engineer; runs the Pi runtime (including its request limiter) and the provider accounts.
       responsibilities: [the Pi runtime, the Gemini and NVIDIA keys]
       saw:
         - {at: "08:40", what: "A few posts about Gemini 503s in the on-call channel, same as most mornings."}
@@ -152,42 +155,30 @@ evidence:
       params:
         sender: Hana · Eval lead
         text: "Tonight's batch is queued for 22:15. Should I bump it to eight processes so the rerun finishes before morning, or just pin everything to Ultra for the review?"
-  - id: ev-runners
-    component_id: eval-runner
-    kind: dashboard
-    title: Eval runner dashboard
+  - id: ev-api-calls
+    component_id: gemini-api
+    kind: metric
+    title: Gemini API - calls per 10 minutes (accepted and rate-limited)
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: eval-runner, source: runners}}
-  - id: ev-runner-log
-    component_id: eval-runner
+    generator: {name: api.calls, params: {component_id: gemini-api, from_hour: 7, step_min: 10}}
+  - id: ev-api-limits
+    component_id: gemini-api
+    kind: dashboard
+    title: Gemini API - plan limits for the team key
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.limits, params: {component_id: gemini-api}}
+  - id: ev-pi-log
+    component_id: pi-runtime
     kind: log
-    title: Eval runner log
+    title: Pi runtime log
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: eval-runner, source: runner_log}}
-  - id: ev-router-429s
-    component_id: routing-plugin
+    generator: {name: worker.log, params: {component_id: pi-runtime, last: 30}}
+  - id: ev-pi-throughput
+    component_id: pi-runtime
     kind: metric
-    title: Routing plugin - provider 429s
+    title: Pi runtime throughput
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: routing-plugin, source: provider_429s}}
-  - id: ev-router-fallbacks
-    component_id: routing-plugin
-    kind: metric
-    title: Routing plugin - fallbacks
-    available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: routing-plugin, source: fallbacks}}
-  - id: ev-gemini-limited
-    component_id: gemini-provider
-    kind: metric
-    title: Gemini - requests rate-limited (429)
-    available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: gemini-provider, source: rate_limited}}
-  - id: ev-gemini-status
-    component_id: gemini-provider
-    kind: dashboard
-    title: Gemini provider status
-    available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: gemini-provider, source: status}}
+    generator: {name: worker.throughput, params: {component_id: pi-runtime, from_hour: 7, step_min: 10}}
   - id: ev-policy-change
     component_id: routing-policy
     kind: audit_row
@@ -232,6 +223,15 @@ evidence:
     generator: {name: job.runs, params: {component_id: eval-jobs, last: 6}}
 
 actions:
+  - id: pi-limiter-shared
+    component_id: pi-runtime
+    title: Make Pi's request limiter one shared limit
+    description: All Pi processes draw from one limit for the team key instead of each keeping its own count.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.set_limiter, params: {component_id: pi-runtime, scope: shared}}
   - id: evals-pause
     component_id: eval-jobs
     title: Pause the eval schedule
@@ -241,15 +241,6 @@ actions:
     safety_tag: reversible
     reversible: true
     effect: {type: job.pause, params: {component_id: eval-jobs}}
-  - id: evals-request-limiter
-    component_id: eval-jobs
-    title: Request one shared request budget for eval runs
-    description: Files a change for tooling - every eval process on the team key draws from one budget of 15 requests a minute (or run one process, paced).
-    target_kinds: [scheduled_job]
-    params_schema: {}
-    safety_tag: needs_review
-    reversible: false
-    effect: {type: job.request_change, params: {component_id: eval-jobs, summary: "All eval processes on the Gemini key share one budget of 15 requests a minute; until then run one process, paced to stay under the plan."}}
   - id: evals-pin-strong
     component_id: eval-jobs
     title: Pin every eval call to Nemotron Ultra
