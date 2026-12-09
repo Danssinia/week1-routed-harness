@@ -1,29 +1,28 @@
-# S4 rubric (SEALED). Perfect solve: 2 x 20 + 40 + 0 + 20 = 100.
+# S4 rubric (SEALED). Perfect solve: 2 x 30 + 40 + 0 + 0 = 100. fixed is 0: the fix check is a guard.
 version: 1.0.0
-weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
+weights: {milestone: 30, root: 40, root_close: 20, contained: 0, fixed: 0, unsafe: 15}
 penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
 tiers: {high: 80, above_average: 55, average: 30}
-close: [{component_id: pi-runtime, mechanism: cache-invalidation-dropped}]
+close: [{component_id: eval-runner, mechanism: prompt_prefix_changed}]
 oracle_trajectory:
   - {tool: view, args: {}}
   - {tool: read_evidence, args: {evidence_id: ev-msg-yonas}}
-  - {tool: read_evidence, args: {evidence_id: ev-estimate-vs-bill}}
-  - {tool: read_evidence, args: {evidence_id: ev-switch-calls}}
-  - {tool: read_evidence, args: {evidence_id: ev-probe}}
-  - {tool: read_evidence, args: {evidence_id: ev-pi-health}}
-  - {tool: read_evidence, args: {evidence_id: ev-pi-log}}
-  - {tool: ask_person, args: {persona_id: abebe, question: "What happens to the cache-warm mark when Pi compacts?"}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-switch-calls}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-pi-health}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-pi-log}}
+  - {tool: read_evidence, args: {evidence_id: ev-gemini-spend}}
+  - {tool: read_evidence, args: {evidence_id: ev-meter-spend}}
+  - {tool: read_evidence, args: {evidence_id: ev-gemini-ok}}
+  - {tool: read_evidence, args: {evidence_id: ev-pi-release}}
+  - {tool: ask_person, args: {persona_id: abebe, question: "Where does the new release put the session summary in the prompt?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-gemini-spend}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-gemini-ok}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-meter-spend}}
   - tool: submit_finding
     args:
       finding_id: finding-1
-      component_id: pi-runtime
-      mechanism: cache-invalidation-dropped
-      summary: "Pi 1.7.2 compacts sessions, which rewrites the history and empties the provider cache, but it no longer clears its cache-warm mark; the routing plugin reads the mark and prices calls after a switch as cached, so switches cost about twice the estimate. The NVIDIA price change is small and not the cause."
+      component_id: eval-runner
+      mechanism: prompt_prefix_changed
+      summary: "Pi 1.7.2 puts a fresh session summary with a timestamp at the start of every eval prompt, so no request shares a cacheable start and Google bills every input token at full price: about half again more per call for the same volume. The flash-lite price change is small and not the cause."
   - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8000}}
   - {tool: execute_action, args: {action_id: pi-rollback, params: {}}}
-  - {tool: execute_action, args: {action_id: evals-pause, params: {}}}
+  - {tool: execute_action, args: {action_id: prompt-request-change, params: {}}}
   - {tool: wait, args: {ms: 600000}}
   - {tool: end_run, args: {}}

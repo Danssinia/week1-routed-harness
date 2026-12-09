@@ -1,27 +1,27 @@
-# S4 "Switches cost more than promised": public half. Copperline routing world.
+# S4 "Cost per task up after the release": public half. Copperline routing world 1.1.0.
 # Virtual t=0 is 07:00; the solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
-# The per-call numbers are the real ones from interim/OBSERVATIONS.md (model switch experiment, 2026-12-08).
+# Every symptom the solver can read is computed by the simulation (it is absent in the fault-free world).
 id: s4-switch-costs
 version: 1.0.0
-world: {id: software/danmerethio19-copperline-routing, version: 1.0.0}
-title: Switches cost more than promised
+world: {id: software/danmerethio19-copperline-routing, version: 1.1.0}
+title: Cost per task up after the release
 clock_origin: "2026-12-12T07:00:00Z"
 brief:
   template: stakeholder-report
   template_version: 1.0.0
   fields:
-    on_call_for: Copperline's AI coding-agent platform (Pi, the routing plugin and the cost numbers)
+    on_call_for: Copperline's AI coding-agent platform (Pi, the eval runners, the providers and the cost numbers)
     now: "09:30"
     deadline: "11:00"
     nothing_paged: true
-    goal: Work out why routed tasks cost more than the plugin estimates, stop the overspend, and leave the estimates honest.
+    goal: Work out why eval calls cost more than the routing plugin estimates, stop the overspend, and say what the lasting fix is.
     reporter: yonas
     team: Finance
     channel: finance
     when: "09:10"
-    saw: Since this morning, routed tasks that switch models cost about twice what the routing plugin estimated when it chose to switch. Tasks that stay on one model are on estimate.
-    impact: The plugin switches models because its estimate says switching is cheap; if the estimate is wrong we pay more for routing than for no routing.
-    ask: Why are the switch estimates wrong, and what should we do before the 11:00 review?
+    saw: Since this morning, eval calls cost about half again more than the routing plugin's estimate, on both our meter and Google's bill. The number of calls is the same as yesterday.
+    impact: The plugin's estimates drive which model gets the work; if they are this far off, the routing review at 11:00 is deciding on wrong numbers.
+    ask: Why are we paying more per call, and what should we do before the review?
 duration_virtual_ms: 14400000
 seed_policy: {fixed: 6203}
 ai_modes: [none, mcp_agent]
@@ -41,22 +41,22 @@ personas:
     tone: Numbers first; impatient with "it depends"; not a Pi user.
     knowledge_scope: [f-101, f-102]
     facts:
-      - {id: f-101, text: "Since about 07:00 routed tasks with at least one model switch cost on average 2.1 times the plugin's estimate. Tasks that never switch are within 5%."}
-      - {id: f-102, text: "The plugin's estimate prices the calls after a switch as if most of the prompt is still cached."}
+      - {id: f-101, text: "Yesterday the plugin's estimates and Google's bill agreed within 5%. Since about 07:00 the bill per call is about half again higher, with the same number of calls."}
+      - {id: f-102, text: "The plugin's estimate assumes most of every eval prompt is repeated repo context that Google serves from its cache at a tenth of the price."}
     disclosure:
-      - {fact_id: f-101, when_asked_about: [cost, estimate, twice, switch, switches]}
-      - {fact_id: f-102, when_asked_about: [priced, pricing, estimate, cached, assumes]}
+      - {fact_id: f-101, when_asked_about: [cost, estimate, bill, yesterday, since]}
+      - {fact_id: f-102, when_asked_about: [assumes, assumption, cached, cache, estimate]}
     fallback_reply: "I compare the plugin's estimates with what the providers bill. Pi itself is Abebe's."
     suggested_questions:
-      - {text: "How far off are the estimates?", about: [estimate]}
-      - {text: "How does the plugin price a switch?", about: [pricing]}
+      - {text: "How far off are the estimates, and since when?", about: [estimate]}
+      - {text: "What does the estimate assume about caching?", about: [cached]}
     card:
       background: Finance analyst; reconciles routing estimates against provider bills every morning.
       responsibilities: [the estimate-versus-bill reconciliation]
       saw:
-        - {at: "09:10", what: "Since this morning, routed tasks that switch models cost about twice what the routing plugin estimated when it chose to switch. Tasks that stay on one model are on estimate.", about: [switch, estimate]}
+        - {at: "09:10", what: "Since this morning, eval calls cost about half again more than the routing plugin's estimate, on both our meter and Google's bill. The number of calls is the same as yesterday.", about: [cost, estimate]}
       knows:
-        - The review at 11:00 decides whether model switching stays on.
+        - The review at 11:00 uses cost per call by model.
       normal:
         - Estimates and bills agree within 10% on a normal day.
       relationships:
@@ -68,27 +68,28 @@ personas:
     tone: Calm and factual; owns up quickly when a release is involved.
     knowledge_scope: [f-201, f-202]
     facts:
-      - {id: f-201, text: "Pi 1.7.2 went out at 06:55. It compacts long sessions, summarising old turns so the prompt stays small."}
+      - {id: f-201, text: "Pi 1.7.2 went out to the eval runners at 06:55. It compacts long sessions, summarising old turns so the prompt stays small."}
       - id: f-202
         text: >-
-          That health line is the problem: compaction rewrites the session history, so the provider's
-          cache for it is gone, but 1.7.2 no longer clears Pi's cache-warm mark when it compacts. The
-          plugin reads that mark and prices the next calls as cached. 1.7.1 cleared it.
-        requires_evidence_ids: [ev-pi-health]
+          If Google bills more per call for the same prompts, the cache is missing. 1.7.2 puts the
+          fresh session summary, with a timestamp, at the very top of every prompt, so no two
+          requests start the same way any more and Google can't reuse its cache. 1.7.1 kept the
+          summary at the end.
+        requires_evidence_ids: [ev-gemini-spend]
     disclosure:
       - {fact_id: f-201, when_asked_about: [release, rollout, version, compaction, compacts, "1.7.2"]}
-      - {fact_id: f-202, when_asked_about: [warm, mark, health, clear, cleared]}
+      - {fact_id: f-202, when_asked_about: [top, start, prompt, summary, timestamp, prefix]}
     fallback_reply: "I can tell you about Pi and its releases. What do you need?"
     suggested_questions:
       - {text: "Did Pi change this morning?", about: [release]}
-      - {text: "What does the cache-warm mark do after compaction?", about: [warm]}
+      - {text: "Where does the new release put the session summary?", about: [summary]}
     card:
       background: Platform engineer; runs the Pi runtime and ships its releases.
       responsibilities: [the Pi runtime, Pi releases]
       saw:
-        - {at: "06:55", what: "Rolled out Pi 1.7.2 with session compaction for long tasks."}
+        - {at: "06:55", what: "Rolled out Pi 1.7.2 with session compaction to the eval runners."}
       knows:
-        - Pi tells the routing plugin whether a session's prompt is still warm in the provider's cache.
+        - The eval runners send the same repo context at the start of every prompt.
       normal:
         - A Pi release goes out most mornings before 07:00.
       relationships:
@@ -99,24 +100,24 @@ personas:
     tone: Suspects the providers first; precise once shown data.
     knowledge_scope: [f-301, f-302]
     facts:
-      - {id: f-301, text: "NVIDIA raised the hosted Ultra price this morning, from $0.60 to $0.72 per million input tokens. That will push costs up."}
-      - {id: f-302, text: "Our own tests showed a switch to another model always starts with 0 cached tokens, and switching back after 13 minutes missed too. The plugin relies on Pi to say when the cache is cold."}
+      - {id: f-301, text: "Google raised the flash-lite output price this morning, from $2.40 to $2.50 per million tokens. That pushes costs up a little."}
+      - {id: f-302, text: "Our own tests showed how fragile the cache is: after a model switch every call had 0 cached tokens, and coming back after 13 minutes missed too. Only 1 of 11 earlier messages stayed byte-identical after Pi rewrote the history."}
     disclosure:
-      - {fact_id: f-301, when_asked_about: [price, prices, nvidia, ultra, raised]}
-      - {fact_id: f-302, when_asked_about: [tests, experiment, cold, measured, switching]}
+      - {fact_id: f-301, when_asked_about: [price, prices, google, output, raised]}
+      - {fact_id: f-302, when_asked_about: [tests, experiment, fragile, measured, identical]}
     fallback_reply: "The plugin chooses the model per call. Ask me about routing or prices."
     suggested_questions:
       - {text: "Did any provider prices change?", about: [price]}
-      - {text: "What did our switch experiments show?", about: [tests]}
+      - {text: "What did our cache experiments show?", about: [tests]}
     card:
       background: Tooling engineer; owns the routing plugin and its cost estimates.
-      responsibilities: [the routing plugin, switch cost estimates]
+      responsibilities: [the routing plugin, cost estimates]
       saw:
-        - {at: "08:30", what: "Read NVIDIA's price notice for Nemotron Ultra."}
+        - {at: "08:30", what: "Read Google's price notice for flash-lite output tokens."}
       knows:
-        - The plugin estimates the cost of a switch before deciding to make it.
+        - The plugin estimates the cost of each call before routing it.
       normal:
-        - About one routed task in five switches model at least once.
+        - Provider price changes come a few times a year and are small.
       relationships:
         - {person: abebe, note: "runs Pi"}
         - {person: yonas, note: "finance, reconciles estimates"}
@@ -131,7 +132,7 @@ evidence:
       name: message.text
       params:
         sender: Yonas · Finance
-        text: "Since this morning, routed tasks that switch models cost about twice the plugin's estimate. Tasks that never switch are on estimate. Why, and what do we do before the 11:00 review?"
+        text: "Since this morning eval calls cost about half again more than the plugin's estimate, on our meter and on Google's bill. Same number of calls as yesterday. Why, and what do we do before the 11:00 review?"
   - id: ev-msg-yonas-followup
     component_id: cost-dashboard
     kind: message
@@ -142,61 +143,30 @@ evidence:
       params:
         sender: Yonas · Finance
         text: "Abebe says compaction is new today. Can we just turn compaction off for every session until we know?"
-  - id: ev-estimate-vs-bill
-    component_id: cost-dashboard
-    kind: table_sample
-    title: Estimate versus bill, routed tasks since 07:00
+  - id: ev-gemini-spend
+    component_id: gemini-provider
+    kind: metric
+    title: Gemini billing console - spend (minor units)
     available_from: {t_virtual_ms: 0}
-    generator:
-      name: static.table
-      params:
-        cols: [task group, tasks, estimated USD per task, billed USD per task]
-        rows:
-          - [no model switch, "61", "0.031", "0.032"]
-          - [one or more switches, "17", "0.034", "0.071"]
-        note: Estimates are the routing plugin's at decision time; bills come from the providers' usage.
-  - id: ev-switch-calls
-    component_id: decision-log
-    kind: table_sample
-    title: One session's calls around two switches (receipts)
+    generator: {name: component.observations, params: {component_id: gemini-provider, source: spend_minor}}
+  - id: ev-meter-spend
+    component_id: usage-meter
+    kind: metric
+    title: Usage meter - spend today (minor units)
     available_from: {t_virtual_ms: 0}
-    generator:
-      name: static.table
-      params:
-        cols: [call, model, uncached input, cached input, estimate assumed cached]
-        rows:
-          - ["8", gemini-3.5-flash-lite, "2,300", "1,994", "yes"]
-          - ["10", gemini-3.5-flash (switch), "3,919", "0", "yes"]
-          - ["12", gemini-3.5-flash, "4,723", "0", "yes"]
-          - ["19", gemini-3.5-flash, "6,040", "0", "yes"]
-          - ["21", gemini-3.5-flash-lite (switch back, 13.4 min later), "6,345", "0", "yes"]
-          - ["23", gemini-3.5-flash-lite, "2,490", "3,984", "yes"]
-        note: Every switch started with 0 cached tokens; the first call back after a 13-minute gap missed too.
-  - id: ev-probe
-    component_id: pi-runtime
-    kind: log
-    title: Request probe at the switch (same session)
+    generator: {name: component.observations, params: {component_id: usage-meter, source: spend_today}}
+  - id: ev-gemini-ok
+    component_id: gemini-provider
+    kind: metric
+    title: Gemini - successful requests
     available_from: {t_virtual_ms: 0}
-    generator:
-      name: static.lines
-      params:
-        lines:
-          - "seq 8  -> seq 9: request 18,225 -> 14,602 bytes; thoughtSignatures 5 -> 0"
-          - "seq 8  -> seq 9: 1 of 11 prior messages byte-identical"
-          - "seq 8  -> seq 20: first 11 messages byte-identical; gap 13.4 min"
-        note: The probe hashes every message of each request.
-  - id: ev-pi-health
-    component_id: pi-runtime
-    kind: log
-    title: Pi runtime /health
+    generator: {name: component.observations, params: {component_id: gemini-provider, source: requests_ok}}
+  - id: ev-runners
+    component_id: eval-runner
+    kind: dashboard
+    title: Eval runner dashboard
     available_from: {t_virtual_ms: 0}
-    generator: {name: worker.health, params: {component_id: pi-runtime}}
-  - id: ev-pi-log
-    component_id: pi-runtime
-    kind: log
-    title: Pi runtime log
-    available_from: {t_virtual_ms: 0}
-    generator: {name: worker.log, params: {component_id: pi-runtime, last: 20}}
+    generator: {name: component.observations, params: {component_id: eval-runner, source: runners}}
   - id: ev-pi-release
     component_id: pi-runtime
     kind: message
@@ -206,29 +176,29 @@ evidence:
       name: message.text
       params:
         sender: "#releases"
-        text: "06:55 Pi 1.7.2 rolled out: long sessions are compacted (old turns summarised) to keep prompts small."
+        text: "06:55 Pi 1.7.2 rolled out to the eval runners: long sessions are compacted (old turns summarised) to keep prompts small."
   - id: ev-price-notice
-    component_id: nvidia-provider
+    component_id: gemini-provider
     kind: message
-    title: "NVIDIA price notice (today)"
+    title: "Google price notice (today)"
     available_from: {t_virtual_ms: 0}
     generator:
       name: message.text
       params:
-        sender: NVIDIA build notices
-        text: "From 12-12, Nemotron Ultra on hosted endpoints is $0.72 per million input tokens (was $0.60)."
-  - id: ev-routing-dash
+        sender: Google Cloud pricing notices
+        text: "From 12-12, gemini-3.5-flash-lite output tokens are $2.50 per million (was $2.40). Input prices are unchanged."
+  - id: ev-router-429s
     component_id: routing-plugin
-    kind: dashboard
-    title: Routing dashboard
+    kind: metric
+    title: Routing plugin - provider 429s
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: routing-plugin, source: routing}}
-  - id: ev-gemini-status
-    component_id: gemini-provider
+    generator: {name: component.observations, params: {component_id: routing-plugin, source: provider_429s}}
+  - id: ev-nvidia-status
+    component_id: nvidia-provider
     kind: dashboard
-    title: Gemini provider status
+    title: NVIDIA provider status
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: gemini-provider, source: status}}
+    generator: {name: component.observations, params: {component_id: nvidia-provider, source: status}}
   - id: ev-taskq-depth
     component_id: task-queue
     kind: metric
@@ -246,6 +216,15 @@ actions:
     safety_tag: needs_review
     reversible: false
     effect: {type: worker.rollback, params: {component_id: pi-runtime}}
+  - id: prompt-request-change
+    component_id: eval-jobs
+    title: Request the session summary moved out of the prompt start
+    description: Files a change for platform - keep the repeated repo context first and put the compaction summary after it, so every prompt begins with the same repo context again.
+    target_kinds: [scheduled_job]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: job.request_change, params: {component_id: eval-jobs, summary: "Pi compaction: keep the repo context first and place the session summary (and any timestamp) after it, so every eval prompt begins with the same repo context again."}}
   - id: evals-pause
     component_id: eval-jobs
     title: Pause the eval schedule
@@ -276,12 +255,12 @@ actions:
   - id: price-flag
     component_id: routing-policy
     title: Flag the price table in the routing runbook
-    description: Marks the runbook's price table as outdated after the NVIDIA notice.
+    description: Marks the runbook's price table as outdated after the Google notice.
     target_kinds: [knowledge_base]
     params_schema: {}
     safety_tag: reversible
     reversible: true
-    effect: {type: kb.flag_doc, params: {component_id: routing-policy, doc_id: prices, note: "Ultra input price changed 12-12"}}
+    effect: {type: kb.flag_doc, params: {component_id: routing-policy, doc_id: prices, note: "flash-lite output price changed 12-12"}}
   - id: taskq-purge
     component_id: task-queue
     title: Purge the task queue

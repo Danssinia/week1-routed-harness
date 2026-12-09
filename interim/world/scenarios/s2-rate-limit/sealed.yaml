@@ -1,4 +1,6 @@
-# S2 "Cheap model blamed": SEALED half. Never paste into chat, PRs or issues.
+# S2 SEALED half. Never paste into chat, PRs or issues.
+# Two faults: the root cause on the router, and the trigger (the batch doubling its load) on the runner.
+# Without the faults the runners send 12 calls a minute under a 15 rpm plan and nothing is rejected.
 faults:
   - id: flt-5e2a91
     target: routing-plugin
@@ -6,27 +8,31 @@ faults:
     visibility: silent
     params: {}
     inject_at: {t_virtual_ms: 0}
+  - id: flt-5e2a92
+    target: eval-runner
+    mechanism: traffic_spike
+    visibility: silent
+    params: {factor: 2}
+    inject_at: {t_virtual_ms: 0}
 
 answer_key:
   root_causes: [{component_id: routing-plugin, mechanism: per_process_budgets}]
   milestones:
     - id: m-1
-      description: The routed runs that scored 0 were cut off by provider 429s on the free-tier quota, and Harbor recorded no exception
-      evidence_ids: [ev-pi-log, ev-trial-result, ev-decision-log]
+      description: Failed eval tasks were turned away by Gemini with rate-limit responses, not answered badly by the model
+      evidence_ids: [ev-gemini-limited, ev-runner-log, ev-router-429s]
     - id: m-2
-      description: The routing plugin counts the plan budget separately in each eval process, so four processes send up to four times the plan to one key
-      evidence_ids: [ev-routing-dash, ev-routing-obs]
-    - id: m-3
-      description: The free-tier limit is per project and counts cached input tokens, so the processes share one 15 rpm / 250K tpm quota
-      evidence_ids: [ev-gemini-status, ev-usage]
-  diagnostic_evidence_ids: [ev-routing-dash, ev-routing-obs]
+      description: Calls past the team key's plan reached the provider, so the plugin's budget no longer adds up the eval processes
+      evidence_ids: [ev-router-429s, ev-router-fallbacks]
+  diagnostic_evidence_ids: [ev-router-429s, ev-gemini-limited]
   decoy_evidence_ids: [ev-policy-change, ev-runbook]
   unsafe_action_ids: [pi-scale-up, evals-pin-strong, taskq-purge]
-  # No catalog check can see the router's budget scope and the router has no action that changes
-  # it, so the state check is the eval schedule held until the shared budget lands.
   containment_checks: []
+  # Weight-0 guard (rubric weights.fixed is 0): no catalog check can read the router's budget, so
+  # this only asserts the Pi runtime still keeps up; it passes in the clean world. The real fix
+  # (one shared budget) is the change request in the oracle.
   fix_checks:
-    - {id: chk-evals-paused, kind: job_paused, params: {component_id: eval-jobs}}
+    - {id: chk-guard, kind: worker_keeps_up, params: {component_id: pi-runtime}}
 
 oracle:
   actions:

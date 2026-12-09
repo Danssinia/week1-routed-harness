@@ -1,5 +1,5 @@
 id: software/danmerethio19-copperline-routing
-version: 1.0.0
+version: 1.1.0
 domain: software
 title: Copperline routing
 components:
@@ -115,6 +115,20 @@ components:
       quirks:
       - Not engaged on a normal day; the router's floor forces the strong model and this gate is the stop switch.
       - Matches on the task's path label, set by the console or the eval job.
+- id: eval-runner
+  use: software/task-runner@1.0.0
+  title: Eval runner processes
+  layout:
+    col: 2
+    row: 2
+  props:
+    processes: 4
+    tasks_per_min: 3
+    floor_share_bp: 0
+    input_tokens: 6500
+    cached_share_bp: 6000
+    output_tokens: 500
+    retry_copies: 0
 - id: routing-plugin
   use: software/model-router@1.0.0
   title: Routing plugin
@@ -126,11 +140,11 @@ components:
     - payments
     - auth
     floor_tier: 3
-    default_tier: 1
+    default_tier: 2
     budget_scope: shared
     fallback_respects_floor: true
     max_fallbacks: 1
-    plan_rpm: 120
+    plan_rpm: 15
     processes: 4
     api_key: copperline-team
     economy_model: nvidia/nemotron-3.5-lightning-30b-a3b
@@ -192,6 +206,7 @@ components:
   props:
     daily_budget_minor: 5000
     cached_field: cached_tokens
+    output_price_multiple: 8
 - id: decision-log
   use: builtin/audit_log@1
   title: Decision log
@@ -335,16 +350,8 @@ connectors:
   from: routing-plugin.requests_out
   to: gemini-provider.requests_in
   kind: query
-- id: c-router-nvidia
-  from: routing-plugin.requests_out
-  to: nvidia-provider.requests_in
-  kind: query
 - id: c-gemini-router
   from: gemini-provider.responses_out
-  to: routing-plugin.responses_in
-  kind: query
-- id: c-nvidia-router
-  from: nvidia-provider.responses_out
   to: routing-plugin.responses_in
   kind: query
 - id: c-router-pi
@@ -411,20 +418,28 @@ connectors:
   from: usage-export.out
   to: task-costs.in
   kind: batch
+- id: c-runner-router
+  from: eval-runner.tasks_out
+  to: routing-plugin.tasks_in
+  kind: query
+- id: c-router-runner
+  from: routing-plugin.results_out
+  to: eval-runner.results_in
+  kind: query
 context:
-  description: Copperline's AI coding-agent platform. Engineers run coding tasks with the Pi agent; a routing plugin
-    picks the model and effort for every call from a pool of NVIDIA Nemotron Ultra (strong), Nemotron Lightning
-    (cheap) and Google Gemini flash-lite, with a strong-model floor for payments/ and auth/ paths, and meters tokens,
-    cached tokens and cost. Hourly Harbor SWE-rebench eval runs exercise the same path.
+  description: Copperline's AI coding-agent platform. Engineers run coding tasks with the Pi agent; Harbor eval
+    processes send SWE-rebench tasks through a routing plugin that picks the model for every call under the Gemini
+    free-tier plan, meters tokens, cached tokens and cost, and floors payments/ and auth/ paths to the strong tier.
+    NVIDIA Nemotron Ultra and Lightning serve Pi's interactive sessions directly.
   cards:
     routing-plugin:
       owner: tooling
-      purpose: 'Copperline''s routing plugin: picks the model and effort for every Pi call by policy. Cheap work
-        goes to Nemotron Lightning, everyday work to Gemini flash-lite, and payments/ and auth/ paths are floored
-        to Nemotron Ultra. One fallback, under the shared plan budget.'
+      purpose: 'Copperline''s routing plugin: picks the model and effort for every eval call by policy, under the
+        Gemini free-tier plan of 15 requests a minute on the team key. Eval traffic runs on Gemini flash-lite; payments/
+        and auth/ paths are floored to the strong tier.'
       quirks:
-      - About a third of calls go to the cheapest tier on a normal day.
-      - Fallbacks between Gemini and NVIDIA climb at peak hours.
+      - Sends every routed call to Gemini; NVIDIA models are used by Pi's interactive sessions outside the plugin.
+      - The plan budget is counted per minute on the team key.
     gemini-provider:
       owner: platform
       purpose: Google Gemini API serving gemini-3.5-flash-lite, the everyday model, on the AI Studio free tier.
@@ -439,15 +454,22 @@ context:
       purpose: Meters tokens, cached tokens and cost for every call, per key, and alerts on-call when the day's
         budget is passed.
       quirks:
-      - Cache hit rate dips after idle gaps.
+      - Prices every call the way the provider bills it, so metered spend should match the provider's own bill.
       - Spend resets at midnight UTC.
     nvidia-provider:
       owner: platform
-      purpose: NVIDIA build (NIM) API serving Nemotron Ultra, the strong model, and Nemotron Lightning, the cheap
-        model, on trial credits.
+      purpose: NVIDIA build (NIM) API serving Nemotron Ultra and Nemotron Lightning to Pi's interactive sessions
+        on trial credits; not behind the routing plugin.
       quirks:
       - No rate-limit headers on responses, so remaining quota can't be read from a reply.
       - 'Lightning thinks a lot: several hundred reasoning tokens even for a one-line answer.'
       - Prices are modelled on hosted list prices (Ultra about 12x Lightning per token); NVIDIA publishes none for
         its own endpoints.
       - 'The 120 requests a minute limit is a placeholder: NVIDIA publishes no rate limits for its build endpoints.'
+    eval-runner:
+      owner: platform
+      purpose: The Harbor eval processes that send SWE-rebench agent tasks through the routing plugin; each process
+        sends a steady stream of calls.
+      quirks:
+      - Four processes at about three calls a minute each on a normal night.
+      - A large share of every prompt is the same repo context, so the provider caches most of it.

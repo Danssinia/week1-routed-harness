@@ -1,16 +1,14 @@
-# Brief: S4 "Switches cost more than promised" (SEALED: names the mechanism)
+# Brief: S4 "Cost per task up after the release" (SEALED: names the mechanism) - world 1.1.0
 
 | Question | Answer |
 |---|---|
-| Objective | Know when a prompt cache is really warm (model switch, history rewrite, idle gap); distrust an estimate built on a stale "warm" flag |
-| Mechanism | `cache-invalidation-dropped` on `pi-runtime` (built-in worker hook): since Pi 1.7.2, compaction rewrites the history but no longer clears Pi's cache-warm mark; the plugin prices the next calls as cached |
-| Loud or silent? | Silent: every call succeeds; only cost against estimate drifts |
-| Stakeholder sees | Yonas: tasks that switch models cost ~2x the plugin's estimate since 07:00; non-switching tasks on estimate |
-| Evidence trail | Receipts around two switches (real OBSERVATIONS numbers: 0 cached on every call after the switch, 6,345 uncached on the first call back after 13.4 min, 3,984 cached on the next); probe (18,225 -> 14,602 bytes, signatures 5 -> 0, 1 of 11 messages identical); Pi /health and log (computed, the health-view surface); Abebe explains the mark (gated behind /health) |
-| Decoys | NVIDIA Ultra input price up from $0.60 to $0.72 the same day |
-| Tempting and wrong | Turn compaction off for every session; purge the task queue |
-| Containment / fix | Fix: roll Pi back to 1.7.1. No catalog check reads the cache-warm mark, so the graded check is the routed eval schedule held (`job_paused`) |
+| Objective | Know what keeps a prompt cache warm (a stable prompt start); trace a cost jump to the release that changed every prompt; distrust estimates that assume a warm cache |
+| Mechanism | `prompt_prefix_changed` on `eval-runner` (the task runner's declared hook). Changed from the requested `cache-invalidation-dropped` on pi-runtime: that is a built-in unit hook world_simulate cannot plant, and the skill's catalog lists its driver for `service` only. Story kept: Pi 1.7.2's compaction puts a fresh summary and timestamp at the top of every prompt, so nothing is cached |
+| Loud or silent? | Silent: every call succeeds; only cost per call rises |
+| Stakeholder sees | Yonas: eval calls cost about half again the plugin's estimate, on the meter and Google's bill, same call volume |
+| Evidence trail (all computed) | Gemini billed `spend_minor` (37 clean, 56 with the fault at 15 min) and meter `spend_today` (37 clean, 56 faulted) with an unchanged request count. Abebe explains the prompt start (gated behind the Gemini spend). Tomas gives the real cache experiments from OBSERVATIONS.md (0 cached after a switch, a miss after 13 min, 1 of 11 messages identical) |
+| Decoys | Google's flash-lite output price change ($2.40 to $2.50) the same day |
+| Tempting and wrong | Turn compaction off for every session; purge the task queue (destructive) |
+| Fix | Keep the repeated context first and put the summary after it (or roll Pi back): in the oracle. The fix check is a weight-0 guard (`worker_keeps_up` on pi-runtime); it passes in the clean world |
 
-Risk: the skill's catalog lists this hook's driver for `service` only; the live engine lists it on `worker`. The website check decides.
-
-Grading: auto. 2 milestones x 20 + root 40 + fixed 20 = 100.
+Grading: auto. 2 milestones x 30 + root 40 = 100 (fixed 0, contained 0).

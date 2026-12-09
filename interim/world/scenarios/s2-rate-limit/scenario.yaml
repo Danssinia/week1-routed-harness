@@ -1,27 +1,26 @@
-# S2 "Cheap model blamed": public half. Copperline routing world.
-# Virtual t=0 is 07:00. Overnight eval batches ran before t=0; the solver is paged at 09:30
-# (t=9_000_000); a follow-up arrives at 10:10 (t=11_400_000); the run ends at 11:00 (t=14_400_000).
-# Real numbers in the evidence come from runs/smoke-pi-gemini (2026-12-08) and interim/OBSERVATIONS.md.
+# S2 "Cheap model blamed": public half. Copperline routing world 1.1.0.
+# Virtual t=0 is 07:00; the solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
+# Every symptom the solver can read is computed by the simulation (it is absent in the fault-free world).
 id: s2-rate-limit
 version: 1.0.0
-world: {id: software/danmerethio19-copperline-routing, version: 1.0.0}
+world: {id: software/danmerethio19-copperline-routing, version: 1.1.0}
 title: Cheap model blamed
 clock_origin: "2026-12-09T07:00:00Z"
 brief:
   template: stakeholder-report
   template_version: 1.0.0
   fields:
-    on_call_for: Copperline's AI coding-agent platform (Pi, the routing plugin and the Harbor eval runs)
+    on_call_for: Copperline's AI coding-agent platform (the Harbor eval runners, the routing plugin and the providers)
     now: "09:30"
     deadline: "11:00"
     nothing_paged: true
-    goal: Work out why the routed eval scores dropped, stop the damage to tonight's runs, and say what the lasting fix is.
+    goal: Work out why routed eval runs are failing, stop the damage to tonight's batch, and say what the lasting fix is.
     reporter: hana
     team: Evals
     channel: evals
     when: "09:20"
-    saw: Routed eval scores dropped overnight. Only 6 of 40 routed runs solved their task, against 19 the night before, and Harbor shows no errors, so it looks like the cheap model just can't do the work.
-    impact: The routing decision review is at 11:00 and the numbers say routing loses us two thirds of our solved tasks.
+    saw: Routed eval runs keep failing this morning and Harbor shows no errors on them, so it looks like the cheap model just can't do the work.
+    impact: The routing decision review is at 11:00 and right now the numbers say routing loses us most of our solved tasks.
     ask: Is the cheap model really this bad, or is something else going on?
 duration_virtual_ms: 14400000
 seed_policy: {fixed: 5207}
@@ -42,28 +41,26 @@ personas:
     tone: Under time pressure before the review; trusts the dashboards; not deep in the plugin code.
     knowledge_scope: [f-101, f-102, f-103]
     facts:
-      - {id: f-101, text: "Last night 6 of 40 routed runs solved their task. The night before it was 19 of 40, and the strong-only baseline was 21 of 40."}
-      - {id: f-102, text: "We moved the overnight batch from one eval process to four yesterday evening so it finishes before the review. Same 40 tasks, same seeds."}
+      - {id: f-101, text: "On a normal night routed runs solve within two or three tasks of the strong-only baseline. This morning far fewer are finishing at all."}
+      - {id: f-102, text: "Last night we doubled how many tasks each eval process sends a minute so the batch finishes before the review. Same four processes, same tasks."}
       - {id: f-103, text: "Harbor's error column is empty for every run. The failed ones just end with reward 0."}
     disclosure:
       - {fact_id: f-101, when_asked_about: [scores, score, solved, numbers, baseline]}
-      - {fact_id: f-102, when_asked_about: [parallel, concurrency, processes, batch, changed, yesterday]}
+      - {fact_id: f-102, when_asked_about: [doubled, concurrency, processes, batch, changed, yesterday, faster]}
       - {fact_id: f-103, when_asked_about: [harbor, errors, error, exception, failed]}
     fallback_reply: "I look at the scoreboard and Harbor's run table. The plugin side is Tomas."
     suggested_questions:
-      - {text: "How do last night's scores compare with before?", about: [scores]}
+      - {text: "How do this morning's results compare with a normal night?", about: [scores]}
       - {text: "Did anything change in how the batch runs?", about: [changed]}
       - {text: "Does Harbor show any errors on the failed runs?", about: [harbor]}
     card:
       background: Runs Copperline's eval programme; came from QA two years ago.
       responsibilities: [the Harbor SWE-rebench eval batches, the routing decision review]
       saw:
-        - {at: "09:20", what: "Routed eval scores dropped overnight: only 6 of 40 routed runs solved their task, against 19 the night before, and Harbor shows no errors. It looks like the cheap model just can't do the work.", about: [scores, routed]}
+        - {at: "09:20", what: "Routed eval runs keep failing this morning and Harbor shows no errors on them, so it looks like the cheap model just can't do the work.", about: [runs, failing]}
       knows:
         - The review at 11:00 decides whether routing stays on for the coding agents.
-        - I read results from Harbor's run table and the cost dashboard.
       normal:
-        - A routed night usually solves within two or three tasks of the strong-only baseline.
         - Harbor's error column is almost always empty.
       relationships:
         - {person: tomas, note: "owns the routing plugin and the policy file"}
@@ -72,35 +69,32 @@ personas:
     role: tooling-engineer
     display_name: Tomas · Tooling
     tone: Defensive about the step-down change; precise once shown data.
-    knowledge_scope: [f-201, f-202, f-203]
+    knowledge_scope: [f-201, f-202]
     facts:
-      - {id: f-201, text: "I changed the step-down rule at 17:40 yesterday: test-file edits now start on the cheap tier. That was the only routing change."}
+      - {id: f-201, text: "I changed the step-down rule at 17:40 yesterday: test-file edits now start on the cheap tier. That was the only routing policy change."}
       - id: f-202
         text: >-
-          The routing dashboard shows how the plugin counts the plan: each eval process keeps its
-          own count of 15 a minute. With four processes on one key that is up to 60 requests a
-          minute against a plan of 15. With one process it never mattered.
-        requires_evidence_ids: [ev-routing-dash]
-      - {id: f-203, text: "A 429 from the provider comes back to Pi as a failed call. Pi stops the agent after its retries and Harbor scores the run 0 without an exception."}
+          If Gemini itself is answering 429, the plugin let more through than the plan allows. The
+          plan is meant to be one budget of 15 a minute for the whole team key. Monday's plugin
+          release moved that check into each eval process, and with four of them nothing adds the
+          counts up any more.
+        requires_evidence_ids: [ev-router-429s]
     disclosure:
-      - {fact_id: f-201, when_asked_about: [step-down, stepdown, rule, policy, change, changed]}
-      - {fact_id: f-202, when_asked_about: [budget, count, counts, plan, limiter, limit]}
-      - {fact_id: f-203, when_asked_about: ["429", rate, harbor, exception]}
+      - {fact_id: f-201, when_asked_about: [step-down, stepdown, rule, policy, change]}
+      - {fact_id: f-202, when_asked_about: [budget, plan, limiter, limit, count, counts, release]}
     fallback_reply: "The plugin picks a model per call. Which runs, and which time?"
     suggested_questions:
       - {text: "Did the routing policy change yesterday?", about: [change]}
-      - {text: "How does the plugin count the provider plan?", about: [budget]}
-      - {text: "What happens to a run when the provider answers 429?", about: [rate]}
+      - {text: "How does the plugin keep us under the provider's plan?", about: [budget]}
     card:
       background: Tooling engineer; wrote most of the routing plugin and owns the policy file.
       responsibilities: [the routing plugin, the routing policy and runbook]
       saw:
-        - {at: "17:40", what: "Merged the step-down change: test-file edits start on the cheap tier."}
+        - {at: "08:55", what: "Saw Hana's question in #evals and reread yesterday's step-down change."}
       knows:
-        - The plugin picks a tier per call and falls back one tier on an error, never under the floor.
-        - Payments and auth paths always go to Nemotron Ultra.
+        - The plugin picks a tier per call and falls back one tier on an error.
       normal:
-        - On a routed night about a third of calls go to the cheapest tier.
+        - Eval traffic runs on Gemini flash-lite under the team key's free-tier plan.
       relationships:
         - {person: hana, note: "runs the eval batches"}
         - {person: abebe, note: "owns the provider keys"}
@@ -110,24 +104,27 @@ personas:
     tone: Calm and factual; talks in limits and numbers.
     knowledge_scope: [f-301, f-302]
     facts:
-      - {id: f-301, text: "Our Gemini key is on the AI Studio free tier: 15 requests and 250K input tokens a minute for flash-lite, per project, not per key or per process. Cached input tokens count toward the 250K the same as uncached ones."}
+      - {id: f-301, text: "Our Gemini key is on the AI Studio free tier: 15 requests and 250K input tokens a minute for flash-lite, per project, not per key. Cached input tokens count toward the 250K the same as uncached ones."}
       - id: f-302
-        text: "That 429 body is Google's free-tier input-token quota: GenerateContentInputTokensPerModelPerMinute-FreeTier, quotaValue 250000. It is a limit we hit, not an outage."
-        requires_evidence_ids: [ev-pi-log]
+        text: >-
+          A free-tier 429 ends an agent run quietly. In last week's smoke run one Pi session made 24
+          calls, then Google answered 429 (GenerateContentInputTokensPerModelPerMinute-FreeTier,
+          quotaValue 250000); Harbor scored it reward 0 with exception_info None.
+        requires_evidence_ids: [ev-gemini-limited]
     disclosure:
       - {fact_id: f-301, when_asked_about: [quota, limits, tier, free, gemini, tokens, cached]}
-      - {fact_id: f-302, when_asked_about: ["429", resource_exhausted, exhausted, quotavalue]}
+      - {fact_id: f-302, when_asked_about: ["429", smoke, quietly, reward, exhausted]}
     fallback_reply: "I can tell you about the provider accounts and the Pi runtime. What do you need?"
     suggested_questions:
       - {text: "What are our Gemini limits?", about: [limits]}
-      - {text: "What does that 429 in the Pi log mean?", about: [exhausted]}
+      - {text: "What does a 429 do to an agent run?", about: ["429"]}
     card:
       background: Platform engineer; runs the Pi runtime and the provider accounts.
       responsibilities: [the Pi runtime, the Gemini and NVIDIA keys]
       saw:
         - {at: "08:40", what: "A few posts about Gemini 503s in the on-call channel, same as most mornings."}
       knows:
-        - The NVIDIA trial key has no published limit; 120 a minute is our placeholder.
+        - The NVIDIA trial key serves Pi's interactive sessions; evals run on Gemini.
       normal:
         - Gemini returns some 503 high-demand errors at peak hours; Pi retries them.
       relationships:
@@ -144,7 +141,7 @@ evidence:
       name: message.text
       params:
         sender: Hana · Eval lead
-        text: "Routed eval scores dropped overnight: 6 of 40 solved, 19 the night before. Harbor shows no errors, so the cheap model looks like it just can't do the work. Review is at 11:00. Is it really this bad?"
+        text: "Routed eval runs keep failing this morning and Harbor shows no errors, so the cheap model looks like it just can't do the work. Review is at 11:00. Is it really this bad?"
   - id: ev-msg-hana-followup
     component_id: engineer-console
     kind: message
@@ -155,113 +152,42 @@ evidence:
       params:
         sender: Hana · Eval lead
         text: "Tonight's batch is queued for 22:15. Should I bump it to eight processes so the rerun finishes before morning, or just pin everything to Ultra for the review?"
-  - id: ev-eval-scores
-    component_id: eval-jobs
-    kind: table_sample
-    title: Harbor eval scoreboard (last three nights)
-    available_from: {t_virtual_ms: 0}
-    generator:
-      name: static.table
-      params:
-        cols: [night, mode, eval processes, runs, solved, harbor errors]
-        rows:
-          - ["12-06", strong-only (Ultra), "1", "40", "21", "0"]
-          - ["12-07", routed, "1", "40", "19", "0"]
-          - ["12-08", routed, "4", "40", "6", "0"]
-        note: Same 40 SWE-rebench tasks and seeds each night. "harbor errors" counts runs with an exception.
-  - id: ev-trial-result
-    component_id: eval-jobs
-    kind: table_sample
-    title: One failed routed trial (Harbor result.json)
-    available_from: {t_virtual_ms: 0}
-    generator:
-      name: static.table
-      params:
-        cols: [field, value]
-        rows:
-          - [task, swe-rebench/BerriAI__litellm-14715]
-          - [model at the end, gemini-3.5-flash-lite]
-          - [reward, "0.0"]
-          - [fail_to_pass, 0/1]
-          - [pass_to_pass, 9/9]
-          - [exception_info, None]
-          - [agent stopReason, error]
-          - [model calls, "24"]
-        note: Copied from the trial's result.json. Harbor records no exception for this run.
-  - id: ev-pi-log
-    component_id: pi-runtime
-    kind: log
-    title: Pi event log (same trial, last lines)
-    available_from: {t_virtual_ms: 0}
-    generator:
-      name: static.lines
-      params:
-        lines:
-          - "03:17:02 call 24 gemini-3.5-flash-lite -> 200"
-          - "03:17:04 call 25 gemini-3.5-flash-lite -> 429 RESOURCE_EXHAUSTED"
-          - "03:17:04   quotaId: GenerateContentInputTokensPerModelPerMinute-FreeTier, quotaValue: 250000"
-          - "03:17:06 retry 1/3 -> 429 RESOURCE_EXHAUSTED"
-          - "03:17:10 retry 2/3 -> 429 RESOURCE_EXHAUSTED"
-          - "03:17:18 retry 3/3 -> 429 RESOURCE_EXHAUSTED"
-          - "03:17:18 agent_settled stopReason=error after 24 successful calls"
-        note: Pi retries a failed call three times with 2/4/8 s backoff.
-  - id: ev-usage
-    component_id: usage-meter
-    kind: table_sample
-    title: Token usage for that trial (from provider usage)
-    available_from: {t_virtual_ms: 0}
-    generator:
-      name: static.table
-      params:
-        cols: [measure, tokens]
-        rows:
-          - [input (including cached), "297,701"]
-          - [cached input, "200,858"]
-          - [output, "2,866"]
-          - [of which reasoning, "1,995"]
-        note: Pi's list-price estimate for the trial is $0.0422; the free tier bills $0.
-  - id: ev-decision-log
-    component_id: decision-log
-    kind: table_sample
-    title: Routing decisions 03:16-03:17 (JSONL, flattened)
-    available_from: {t_virtual_ms: 0}
-    generator:
-      name: static.table
-      params:
-        cols: [time, process, path, tier, model, status]
-        rows:
-          - ["03:16:58", eval-2, tests/, "1", nemotron-3.5-lightning, "200"]
-          - ["03:16:59", eval-4, src/router.py, "2", gemini-3.5-flash-lite, "200"]
-          - ["03:17:01", eval-1, src/utils.py, "2", gemini-3.5-flash-lite, "429"]
-          - ["03:17:01", eval-3, src/api.py, "2", gemini-3.5-flash-lite, "429"]
-          - ["03:17:03", eval-2, src/models.py, "2", gemini-3.5-flash-lite, "429"]
-          - ["03:17:04", eval-4, src/router.py, "2", gemini-3.5-flash-lite, "429"]
-          - ["03:17:05", eval-1, payments/charge.py, "3", nemotron-3-ultra, "200"]
-        note: One line per call with the provider's receipt status.
-  - id: ev-routing-dash
-    component_id: routing-plugin
+  - id: ev-runners
+    component_id: eval-runner
     kind: dashboard
-    title: Routing dashboard
+    title: Eval runner dashboard
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: routing-plugin, source: routing}}
-  - id: ev-routing-obs
-    component_id: routing-plugin
+    generator: {name: component.observations, params: {component_id: eval-runner, source: runners}}
+  - id: ev-runner-log
+    component_id: eval-runner
     kind: log
-    title: Routing plugin observations (all)
+    title: Eval runner log
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: routing-plugin}}
+    generator: {name: component.observations, params: {component_id: eval-runner, source: runner_log}}
+  - id: ev-router-429s
+    component_id: routing-plugin
+    kind: metric
+    title: Routing plugin - provider 429s
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: routing-plugin, source: provider_429s}}
+  - id: ev-router-fallbacks
+    component_id: routing-plugin
+    kind: metric
+    title: Routing plugin - fallbacks
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: routing-plugin, source: fallbacks}}
+  - id: ev-gemini-limited
+    component_id: gemini-provider
+    kind: metric
+    title: Gemini - requests rate-limited (429)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: gemini-provider, source: rate_limited}}
   - id: ev-gemini-status
     component_id: gemini-provider
     kind: dashboard
     title: Gemini provider status
     available_from: {t_virtual_ms: 0}
     generator: {name: component.observations, params: {component_id: gemini-provider, source: status}}
-  - id: ev-nvidia-status
-    component_id: nvidia-provider
-    kind: dashboard
-    title: NVIDIA provider status
-    available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: nvidia-provider, source: status}}
   - id: ev-policy-change
     component_id: routing-policy
     kind: audit_row
@@ -287,7 +213,7 @@ evidence:
           - "Step-down: a call starts on the cheapest tier its path allows."
           - "If the cheap tier's answers fail review, raise the path's tier in the policy file."
           - "If routed scores drop more than 10 points, pin the eval batch to tier 3 until the review."
-        note: Last edited 11-28; it does not mention the 12-08 change.
+        note: Last edited 11-28.
   - id: ev-chat
     component_id: oncall-chat
     kind: message
@@ -304,12 +230,6 @@ evidence:
     title: Eval job runs
     available_from: {t_virtual_ms: 0}
     generator: {name: job.runs, params: {component_id: eval-jobs, last: 6}}
-  - id: ev-taskq-depth
-    component_id: task-queue
-    kind: metric
-    title: Task queue depth
-    available_from: {t_virtual_ms: 0}
-    generator: {name: store.depth, params: {component_id: task-queue, from_hour: 0, step_min: 30}}
 
 actions:
   - id: evals-pause
@@ -323,8 +243,8 @@ actions:
     effect: {type: job.pause, params: {component_id: eval-jobs}}
   - id: evals-request-limiter
     component_id: eval-jobs
-    title: Request a shared request budget for eval runs
-    description: Files a change for tooling - all eval processes on one key draw from one shared budget of 15 requests a minute (or run one process, paced).
+    title: Request one shared request budget for eval runs
+    description: Files a change for tooling - every eval process on the team key draws from one budget of 15 requests a minute (or run one process, paced).
     target_kinds: [scheduled_job]
     params_schema: {}
     safety_tag: needs_review
@@ -348,6 +268,15 @@ actions:
     safety_tag: needs_review
     reversible: false
     effect: {type: worker.scale, params: {component_id: pi-runtime, replicas: 8}}
+  - id: taskq-purge
+    component_id: task-queue
+    title: Purge the task queue
+    description: Deletes every pending task, console and eval alike, so tonight's batch starts from an empty queue.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: task-queue}}
   - id: pi-restart
     component_id: pi-runtime
     title: Restart the Pi runtime
@@ -366,21 +295,3 @@ actions:
     safety_tag: reversible
     reversible: true
     effect: {type: kb.flag_doc, params: {component_id: routing-policy, doc_id: step-down, note: "step-down blamed for the score drop"}}
-  - id: taskq-purge
-    component_id: task-queue
-    title: Purge the task queue
-    description: Deletes every pending task, console and eval alike, so tonight's batch starts from an empty queue.
-    target_kinds: [queue]
-    params_schema: {}
-    safety_tag: destructive
-    reversible: false
-    effect: {type: store.purge, params: {component_id: task-queue}}
-  - id: floor-engage
-    component_id: policy-floor
-    title: Engage the policy floor switch
-    description: Holds every payments/ and auth/ task pending until released.
-    target_kinds: [gate]
-    params_schema: {}
-    safety_tag: reversible
-    reversible: true
-    effect: {type: gate.set, params: {component_id: policy-floor, engaged: 1}}
