@@ -3,7 +3,7 @@
 # morning; the solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
 id: s1-payments-freeze
 version: 1.0.0
-world: {id: software/danmerethio19-copperline-routing, version: 1.0.0}
+world: {id: software/danmerethio19-copperline-routing, version: 1.1.0}
 title: Frozen, but it ran anyway
 clock_origin: "2026-12-10T07:00:00Z"
 brief:
