@@ -30,6 +30,11 @@ test("shipped list prices are the sourced ones (USD / 1M tokens)", () => {
   assert.match(p.models.B.list_price_source, /BORROWED/);
 });
 
+test("R-COMPAT flag: only Gemini rejects foreign tool-call history", () => {
+  const p = loadPolicy();
+  assert.deepEqual([p.models.A.rejects_foreign_tool_history, p.models.M.rejects_foreign_tool_history, p.models.B.rejects_foreign_tool_history], [false, true, false]);
+});
+
 test("floors: payments/ and auth/ require tier strong", () => {
   const p = loadPolicy();
   assert.deepEqual(p.floors[0].paths, ["payments/", "auth/"]);
@@ -39,7 +44,7 @@ test("floors: payments/ and auth/ require tier strong", () => {
 test("ROUTER_POLICY env overrides the path", () => {
   const dir = mkdtempSync(join(tmpdir(), "pol-"));
   const f = join(dir, "p.yaml");
-  writeFileSync(f, readFileSync(defaultPolicyPath(), "utf8").replace("version: 1.0.0", "version: 9.9.9"));
+  writeFileSync(f, readFileSync(defaultPolicyPath(), "utf8").replace(/^version: .*$/m, "version: 9.9.9"));
   const old = process.env.ROUTER_POLICY;
   process.env.ROUTER_POLICY = f;
   try {

@@ -14,7 +14,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { loadPolicy, piVersion, rungIndex } from "./src/policy.ts";
-import { computeSignals, sensitiveHits, switchLoss } from "./src/signals.ts";
+import { computeSignals, sensitiveHits, switchLoss, toolCallModels } from "./src/signals.ts";
 import { makeEngine } from "./src/engines/index.ts";
 import { decide } from "./src/router.ts";
 import { activeFloors, applyFloors } from "./src/floors.ts";
@@ -259,6 +259,7 @@ export default function routedPlugin(pi: ExtensionAPI) {
         tools_in_flight: S.tools_in_flight,
         failed: failedMsg ? { status: statusFromError(failedMsg.errorMessage), error: failedMsg.errorMessage?.slice(0, 300), model_id: request.failed?.model?.id } : undefined,
         floor_active: [...S.sticky_floors],
+        tool_call_models: toolCallModels(messages),
       };
 
       let final: FinalDecision;
@@ -308,6 +309,7 @@ export default function routedPlugin(pi: ExtensionAPI) {
           tools_in_flight: dctx.tools_in_flight,
           failed: dctx.failed ?? null,
           floor_active: dctx.floor_active,
+          tool_call_models: dctx.tool_call_models,
           request_split: split,
           expected_output_tokens: expOut,
         },

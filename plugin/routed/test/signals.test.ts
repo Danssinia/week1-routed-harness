@@ -58,3 +58,12 @@ test("switch loss: other models' thinking blocks and signatures (what Pi drops)"
   const toM = switchLoss(msgs, "google", "gemini-3.5-flash-lite");
   assert.deepEqual([toM.thinking_blocks_dropped, toM.signatures_dropped], [1, 0]);
 });
+
+test("toolCallModels: provider/model refs of assistants that called tools (R-COMPAT input)", async () => {
+  const { toolCallModels } = await import("../src/signals.ts");
+  const msgs: any[] = [
+    { role: "assistant", provider: "nvidia", model: "nvidia/nemotron-3.5-lightning-30b-a3b", content: [{ type: "toolCall", id: "1", name: "read", arguments: {} }] },
+    { role: "assistant", provider: "google", model: "gemini-3.5-flash-lite", content: [{ type: "text", text: "no tools" }] },
+  ];
+  assert.deepEqual(toolCallModels(msgs), ["nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"]);
+});

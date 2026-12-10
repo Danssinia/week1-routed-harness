@@ -7,6 +7,8 @@ trace for that trial, each with an added "outcome" object, plus a final record o
 Outcome classes (a 429-killed run is NEVER counted as a model failure):
   passed        verifier reward >= 1
   rate_limited  not passed, and the agent's last call ended on a provider rate limit (HTTP 429 / quota)
+  provider_error not passed, and the agent's last call ended on another provider error (e.g. HTTP 400/5xx): the run was
+                cut short by the provider or the router, not by the model's work; NOT counted as a model failure
   no_trace      not passed, and no routing trace was found (plugin did not load or did not write)
   failed        not passed otherwise (the model's work did not pass the tests)
   error         Harbor recorded an exception for the trial (setup/infra), reward missing
@@ -56,15 +58,17 @@ def reward_of(trial: Path) -> float | None:
 RATE_LIMIT = re.compile(r"\b429\b|RESOURCE_EXHAUSTED|rate.?limit|quota", re.I)
 
 
-def session_ended_on_rate_limit(trial: Path) -> bool:
-    """Fallback without a routing trace: the last assistant message in Pi's own session log."""
+def session_last_error(trial: Path) -> str | None:
+    """Fallback without a routing trace: the error of the last assistant message in Pi's own session log, if it failed."""
     last = None
     for p in sorted((trial / "agent" / "pi" / "sessions").glob("*.jsonl")):
         for e in read_jsonl(p):
             m = e.get("message") or {}
             if e.get("type") == "message" and m.get("role") == "assistant":
                 last = m
-    return bool(last and last.get("stopReason") == "error" and RATE_LIMIT.search(str(last.get("errorMessage", ""))))
+    if last and last.get("stopReason") == "error":
+        return str(last.get("errorMessage", "")) or "error"
+    return None
 
 
 def classify(trial: Path, records: list[dict]) -> dict:
@@ -76,14 +80,20 @@ def classify(trial: Path, records: list[dict]) -> dict:
     decisions = [r for r in records if r.get("type") == "decision"]
     last = decisions[-1] if decisions else {}
     rate_limited_end = bool(agent_outcome.get("ended_on_rate_limit")) or bool(last.get("rate_limited"))
+    error_end = agent_outcome.get("last_stop_reason") == "error" or last.get("stop_reason") == "error"
+    last_error = agent_outcome.get("last_error") or last.get("error")
     if not records:
-        rate_limited_end = session_ended_on_rate_limit(trial)
+        last_error = session_last_error(trial)
+        error_end = last_error is not None
+        rate_limited_end = bool(last_error and RATE_LIMIT.search(last_error))
     if reward is not None and reward >= 1:
         cls = "passed"
     elif reward is None and exc:
         cls = "error"
     elif rate_limited_end:
         cls = "rate_limited"
+    elif error_end:
+        cls = "provider_error"
     elif not records:
         cls = "no_trace"
     else:
@@ -96,6 +106,7 @@ def classify(trial: Path, records: list[dict]) -> dict:
         "passed": cls == "passed",
         "counts_as_model_failure": cls == "failed",
         "rate_limited_end": rate_limited_end,
+        "last_error": (str(last_error)[:300] if error_end and last_error else None),
         "exception": (exc or {}).get("exception_type") if isinstance(exc, dict) else (str(exc) if exc else None),
         "started_at": result.get("started_at"),
         "finished_at": result.get("finished_at"),

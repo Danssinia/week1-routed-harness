@@ -47,21 +47,25 @@ class TestScripts(unittest.TestCase):
         trial(self.job, "fail", 0, [dec(1, 1000, 0, 100, 6.0), end(0.001, 0.0, 0.0005)])
         trial(self.job, "ratelimited", 0, [dec(1, 1000, 0, 0, 1.0, rl=True, stop="error"), end(0.0005, 0, 0, rl=True)])
         trial(self.job, "broken", None, [], result={**RESULT, "exception_info": {"exception_type": "AgentSetupError"}})
+        bad = dec(2, 0, 0, 0, 1.7, switched=True, stop="error")
+        bad["error"] = "400 Function call is missing a thought_signature"
+        trial(self.job, "provider400", 0, [dec(1, 1000, 0, 10, 1.0), bad,
+              {**end(0.0001, 0, 0), "agent_outcome": {"last_stop_reason": "error", "last_error": "400 ...", "ended_on_rate_limit": False}}])
 
     def test_classes(self):
         cls = {t.name: trace_join.classify(t, [r for p in (t / "agent" / "routing").glob("*.jsonl") for r in trace_join.read_jsonl(p)])["class"]
                for t in trace_join.trial_dirs(self.job)}
-        self.assertEqual(cls, {"pass": "passed", "fail": "failed", "ratelimited": "rate_limited", "broken": "error"})
+        self.assertEqual(cls, {"pass": "passed", "fail": "failed", "ratelimited": "rate_limited", "broken": "error", "provider400": "provider_error"})
 
     def test_results(self):
         s = results.summarize(self.tmp / "Best-1")
-        self.assertEqual((s["tasks_total"], s["tasks_passed"], s["tasks_failed_model"], s["tasks_rate_limited"]), (4, 1, 1, 1))
-        self.assertAlmostEqual(s["cost_total_list_usd"], 0.002 + 0.0001 + 0.001 + 0.001 + 0.0005 + 0.0005)
+        self.assertEqual((s["tasks_total"], s["tasks_passed"], s["tasks_failed_model"], s["tasks_rate_limited"], s["tasks_provider_error"]), (5, 1, 1, 1, 1))
+        self.assertAlmostEqual(s["cost_total_list_usd"], 0.002 + 0.0001 + 0.001 + 0.001 + 0.0005 + 0.0005 + 0.0001)
         self.assertAlmostEqual(s["cost_per_passed_task_list_usd"], s["cost_total_list_usd"])
         self.assertAlmostEqual(s["cost_per_passed_task_list_split_usd"]["cached_input"], 0.0001)
-        self.assertAlmostEqual(s["cache_hit_rate"], 1000 / (1000 + 200 + 1000 + 1000 + 1000))
-        self.assertEqual(s["median_latency_per_llm_call_s"], 4.0)  # 2, 4, 6; the rate-limited error call is excluded
-        self.assertEqual(s["switches_total"], 1)
+        self.assertAlmostEqual(s["cache_hit_rate"], 1000 / (1000 + 200 + 1000 + 1000 + 1000 + 1000))
+        self.assertEqual(s["median_latency_per_llm_call_s"], 3.0)  # 2, 4, 6, 1.0; error calls are excluded
+        self.assertEqual(s["switches_total"], 2)
         self.assertEqual(s["wall_clock_per_task_s"]["median"], 300.0)
         self.assertEqual(s["cost_per_passed_task_paid_usd"], 0)
 

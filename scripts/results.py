@@ -6,6 +6,7 @@
 Per run (runs/<JOB>, as written by scripts/run_config.sh; any folder below it holding Harbor trial dirs works):
   tasks passed / total            verifier reward >= 1 (runs/.../verifier/reward.txt)
   rate-limited tasks              ended on a 429 / quota error: reported separately, NOT counted as model failures
+  provider-error tasks            ended on another provider error (e.g. HTTP 400): reported separately, NOT model failures
   cost per passed task            paid ($0 on free tiers) and list-price estimate, split into cached input /
                                   uncached input / output; = total over all tasks / tasks passed
   cache hit rate                  cached input / all input tokens, provider-reported, all calls incl. sub-tasks
@@ -135,6 +136,7 @@ def summarize(run: Path) -> dict:
         "tasks_passed": passed,
         "tasks_failed_model": sum(1 for x in per_task if x["class"] == "failed"),
         "tasks_rate_limited": sum(1 for x in per_task if x["class"] == "rate_limited"),
+        "tasks_provider_error": sum(1 for x in per_task if x["class"] == "provider_error"),
         "tasks_error_or_no_trace": sum(1 for x in per_task if x["class"] in ("error", "no_trace")),
         "tasks_missing_receipt": missing_receipt,
         "cost_total_paid_usd": paid,
@@ -174,7 +176,7 @@ def main() -> int:
         sp = s["cost_per_passed_task_list_split_usd"]
         print(f"## {s['run']}")
         print(f"- tasks passed / total: {s['tasks_passed']} / {s['tasks_total']}"
-              f" (model failures {s['tasks_failed_model']}, rate-limited {s['tasks_rate_limited']}, error/no trace {s['tasks_error_or_no_trace']})")
+              f" (model failures {s['tasks_failed_model']}, rate-limited {s['tasks_rate_limited']}, provider errors {s['tasks_provider_error']}, error/no trace {s['tasks_error_or_no_trace']})")
         print(f"- cost per passed task, paid: {fmt(s['cost_per_passed_task_paid_usd'], 'usd')}")
         print(f"- cost per passed task, list-price estimate: {fmt(s['cost_per_passed_task_list_usd'], 'usd')}"
               f" = cached in {fmt(sp['cached_input'], 'usd')} + uncached in {fmt(sp['uncached_input'], 'usd')} + out {fmt(sp['output'], 'usd')}")

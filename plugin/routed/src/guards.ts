@@ -1,4 +1,4 @@
-// Hard rules applied to EVERY engine's answer, in this order: allow-list, cost ceiling, then the no-switch rules
+// Hard rules applied to EVERY engine's answer, in this order: allow-list, compatibility, cost ceiling, then the no-switch rules
 // (retry, tool run, gap, warm cache).
 // Floors come last (floors.ts) so nothing, not even these guards, can end below a floor.
 import { rungIndex, rungAt, type Policy } from "./policy.ts";
@@ -14,6 +14,12 @@ function moveKind(rule: string): string {
   if (rule === "R-CEIL") return "cost_ceiling";
   if (rule === "R-FLOOR") return "floor";
   return "other";
+}
+
+/** R-COMPAT: can this rung's model accept the conversation's tool-call history? */
+export function rungCompatible(policy: Policy, rung: string, toolCallModels: string[]): boolean {
+  const m = policy.models[policy.ladder[rungIndex(policy, rung)].model];
+  return !m.rejects_foreign_tool_history || toolCallModels.every((r) => r === m.ref);
 }
 
 export function sameModel(policy: Policy, a: string, b: string): boolean {
@@ -48,6 +54,21 @@ export function applyGuards(ctx: DecisionContext, proposed: Decision): { decisio
     allowed = false;
   }
   if (!allowed) move(cur ?? p.start_rung, "R-ALLOW", `engine proposed ${d.model} (${d.rung}), which is not an allowed model`);
+
+  // R-COMPAT: skip rungs whose model rejects tool-call history from other models; move on in the same direction.
+  const compatible = (rung: string) => rungCompatible(p, rung, ctx.tool_call_models ?? []);
+  if (!compatible(d.rung)) {
+    const from = rungIndex(p, d.rung);
+    const curIdx = cur !== null ? rungIndex(p, cur) : from;
+    const dir = from >= curIdx ? 1 : -1;
+    let to: string | null = null;
+    for (let i = from + dir; i >= 0 && i < p.ladder.length; i += dir) if (compatible(p.ladder[i].rung)) { to = p.ladder[i].rung; break; }
+    if (to === null && cur !== null && compatible(cur)) to = cur;
+    if (to === null) to = p.ladder.find((r) => compatible(r.rung))?.rung ?? d.rung;
+    const keep = d.rule; // a step-up stays a step-up (for R-NS-WARM exemptions)
+    move(to, "R-COMPAT", `${p.ladder[from].model} rejects tool-call history from other models (${(ctx.tool_call_models ?? []).join(", ")})`);
+    if (STEP_UP_RULES.has(keep)) d = { ...d, rule: keep };
+  }
 
   // R-CEIL: list-price spend reached the ceiling: cheapest rung (floors may still raise it). Checked before the
   // no-switch rules, so a retry or a running tool holds the model for that one call.

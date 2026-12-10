@@ -1,4 +1,4 @@
-# Routing policy (version 1.0.0)
+# Routing policy (version 1.1.0)
 
 This page explains, in plain words, how the routing plugin decides which AI model answers each step of a coding task.
 The settings live in [`plugin/routed/policy.yaml`](plugin/routed/policy.yaml). Every rule below has an id such as
@@ -46,6 +46,14 @@ the effort is recorded but has no effect (listed in `KNOWN_GAPS.md`).
 each model gets at most one request every few seconds (Flash-Lite: 4 s, from its 15 requests/minute free limit;
 Lightning: 4 s and Ultra: 6 s, gaps we tested without errors) and Flash-Lite stays under 250,000 input tokens per
 minute. The wait is written in the trace.
+
+## Model compatibility
+
+**`R-COMPAT`: never send a model a history it refuses.** Google's Flash-Lite answers "400 Bad Request: function call is
+missing a thought_signature" when the conversation already contains tool calls made by another model (Pi removes the
+other model's signatures, and Google requires them). We saw this happen on 2026-12-10: the first tuning run stepped up
+from B to Flash-Lite and the task ended on that error. So once another model has used a tool in the task, the
+Flash-Lite rungs are skipped: a step up from B goes straight to A, a step down from A goes to B.
 
 ## Floors: work that always gets the strongest model
 
@@ -118,7 +126,7 @@ Two interchangeable "engines" suggest the next model:
   gets no exemption. **`R-ENGINE-FALLBACK`:** if it does not answer within 4 seconds, or answers with something
   unusable, the rules engine decides instead.
 
-Whatever the engine suggests then passes through the **hard limits, in this order**: `R-ALLOW`, `R-CEIL`,
+Whatever the engine suggests then passes through the **hard limits, in this order**: `R-ALLOW`, `R-COMPAT`, `R-CEIL`,
 `R-NS-RETRY`, `R-NS-TOOL`, `R-NS-GAP`, `R-NS-WARM`, and last `R-FLOOR`. So a floor always wins, and a retry or a
 running tool holds the model for that one call even past the ceiling. Changing only the reasoning effort on the same
 model (M-low to M-high or back) does not count as leaving a warm cache: we measured at most one cache miss for that.

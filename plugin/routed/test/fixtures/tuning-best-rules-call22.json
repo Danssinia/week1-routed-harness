@@ -1,0 +1,126 @@
+{
+ "call_index": 22,
+ "reason_kind": "continuation",
+ "from_rung": "B",
+ "engine_inputs": {
+  "reason": "continuation",
+  "current_rung": "B",
+  "calls_since_switch": 21,
+  "signals": {
+   "window_start_msg": 0,
+   "turns_in_window": 21,
+   "failures_after_edit": 0,
+   "max_same_file_edits": 1,
+   "max_same_file": "/testbed/sql_metadata/keywords_lists.py",
+   "turns_without_progress": 8,
+   "good_turns_in_row": 1,
+   "sensitive_hits": []
+  },
+  "cache": {
+   "A": {
+    "model_key": "A",
+    "warm": false,
+    "why": "never used in this task",
+    "cached_prefix_tokens": 0
+   },
+   "M": {
+    "model_key": "M",
+    "warm": false,
+    "why": "never used in this task",
+    "cached_prefix_tokens": 0
+   },
+   "B": {
+    "model_key": "B",
+    "warm": true,
+    "why": "served the last call 0 s ago",
+    "cached_prefix_tokens": 23785
+   }
+  },
+  "spent_list_usd": 0.006401970000000001,
+  "recent_latency_s": [
+   5.655,
+   5.249,
+   7.711,
+   2.176,
+   2.293
+  ],
+  "tools_in_flight": 0,
+  "failed": null,
+  "floor_active": [],
+  "request_split": {
+   "prefix_tokens": 23860,
+   "new_tokens": 94,
+   "basis": "prefix = last response's reported prompt + output tokens; new = chars/4 of later messages"
+  },
+  "expected_output_tokens": 228
+ },
+ "estimates": {
+  "B": {
+   "rung": "B",
+   "model_key": "B",
+   "prefix_tokens": 23860,
+   "new_tokens": 94,
+   "cached_tokens": 23785,
+   "expected_output_tokens": 228,
+   "usd_now": 0.0002919,
+   "usd_horizon": 0.0015253000000000003,
+   "is_stay": true
+  },
+  "M-low": {
+   "rung": "M-low",
+   "model_key": "M",
+   "prefix_tokens": 23860,
+   "new_tokens": 94,
+   "cached_tokens": 0,
+   "expected_output_tokens": 228,
+   "usd_now": 0.0077561999999999996,
+   "usd_horizon": 0.0133824,
+   "is_stay": false
+  },
+  "M-high": {
+   "rung": "M-high",
+   "model_key": "M",
+   "prefix_tokens": 23860,
+   "new_tokens": 94,
+   "cached_tokens": 0,
+   "expected_output_tokens": 228,
+   "usd_now": 0.0077561999999999996,
+   "usd_horizon": 0.0133824,
+   "is_stay": false
+  },
+  "A": {
+   "rung": "A",
+   "model_key": "A",
+   "prefix_tokens": 23860,
+   "new_tokens": 94,
+   "cached_tokens": 0,
+   "expected_output_tokens": 228,
+   "usd_now": 0.0149196,
+   "usd_horizon": 0.0297204,
+   "is_stay": false
+  }
+ },
+ "decision": {
+  "rung": "M-low",
+  "model": "google/gemini-3.5-flash-lite",
+  "effort": "low",
+  "effort_applied": true,
+  "confidence": 1,
+  "rule": "R-UP-STALL",
+  "reason": "step up: 8 turns without progress",
+  "engine": "rules",
+  "engine_fallback": null,
+  "engine_latency_ms": 0,
+  "guards": [],
+  "floor_applied": null,
+  "switched": true,
+  "switch_kind": "up"
+ },
+ "responded_by": "google/gemini-3.5-flash-lite",
+ "http_statuses": [
+  400
+ ],
+ "stop_reason": "error",
+ "error": "{\"error\":{\"message\":\"{\\n  \\\"error\\\": {\\n    \\\"code\\\": 400,\\n    \\\"message\\\": \\\"Function call is missing a thought_signature in functionCall parts. This is required for tools to work correctly, and missing thought_signature may lead to degraded model performance. Additional data, function call `default_api:bash` , position 2. Please refer to https://aistudio.google.com/docs/thought-signatures for more details.\\\",\\n    \\\"status\\\": \\\"INVALID_ARGUMENT\\\"\\n  }\\n}\\n\",\"code\":400,\"status\":\"Bad Request\"}}",
+ "_source": "runs/tuning/Best-20261210-114033/macbre__sql-metadata-553/macbre__sql-metadata-553__96HAjVx/agent/routing/01a25fc3-2777-73f3-a9e5-7a336ba7b219.jsonl"
+}

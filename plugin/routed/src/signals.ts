@@ -180,3 +180,11 @@ export function switchLoss(messages: readonly Msg[], targetProvider: string, tar
     basis: "pi-ai transformMessages drops other models' thinking blocks and signatures (interim/OBSERVATIONS.md, Exp. 1c)",
   };
 }
+
+/** R-COMPAT: provider/id of every model that made a tool call in this conversation. */
+export function toolCallModels(messages: readonly Msg[]): string[] {
+  const out = new Set<string>();
+  for (const m of messages)
+    if (m.role === "assistant" && m.provider && m.model && blocks(m).some((b) => b?.type === "toolCall")) out.add(`${m.provider}/${m.model}`);
+  return [...out];
+}

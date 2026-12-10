@@ -6,7 +6,7 @@
 #   - SOURCED figures (prices, provider limits): each carries a `source` saying where it comes from.
 #   - POLICY SETTINGS (thresholds, ceilings, horizons): choices we make; they are marked `setting`.
 #     They are not measurements; KNOWN_GAPS.md lists which ones still need data behind them.
-version: 1.0.0
+version: 1.1.0
 
 # R-ALLOW: the only models the router may send a request to.
 models:
@@ -23,6 +23,7 @@ models:
     cache_ttl_s: 300             # setting: assumed; see KNOWN_GAPS.md (no NVIDIA cache hit observed yet)
     min_interval_s: 6            # pacing; observed: 10 requests at 6 s gaps, no 429 (SETUP_NOTES.md, NVIDIA load test)
     tpm_limit: null              # not published
+    rejects_foreign_tool_history: false
   M:
     provider: google              # reads GEMINI_API_KEY
     id: gemini-3.5-flash-lite
@@ -34,6 +35,9 @@ models:
     cache_ttl_s: 300             # setting: assumed; observed hits at 20-25 s gaps, a miss after 13.4 min (interim/OBSERVATIONS.md)
     min_interval_s: 4            # 15 RPM free tier (SETUP_NOTES.md, AI Studio rate-limit page) -> >= 4 s between calls
     tpm_limit: 250000            # free tier input tokens/min; cached tokens count 1:1 (Gemini rate-limits docs)
+    # R-COMPAT: Gemini 3.5 answers HTTP 400 "Function call is missing a thought_signature" when the history holds
+    # tool calls made by another model (Pi strips foreign signatures). Observed: runs/tuning/Best-20261210-114033, call 22.
+    rejects_foreign_tool_history: true
   B:
     provider: nvidia
     id: nvidia/nemotron-3.5-lightning-30b-a3b
@@ -45,6 +49,7 @@ models:
     cache_ttl_s: 300             # setting: assumed (as for A)
     min_interval_s: 4            # observed: 15 requests at 4 s gaps, no 429 (SETUP_NOTES.md, NVIDIA load test)
     tpm_limit: null
+    rejects_foreign_tool_history: false
 
 # The ladder the router climbs and descends, cheapest first. A "rung" is a model plus a reasoning effort.
 # Effort only reaches the provider where effort_applies is true (Gemini).

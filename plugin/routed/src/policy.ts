@@ -20,6 +20,7 @@ export type ModelSpec = {
   cache_ttl_s: number;
   min_interval_s: number;
   tpm_limit: number | null;
+  rejects_foreign_tool_history: boolean; // R-COMPAT
 };
 export type Rung = { rung: string; model: ModelKey; effort: string };
 export type Floor = { name: string; paths: string[]; min_tier: string; sticky: boolean };
@@ -158,6 +159,7 @@ export function validatePolicy(raw: unknown): Policy {
       cache_ttl_s: num(m.cache_ttl_s, `models.${key}.cache_ttl_s`, 1),
       min_interval_s: num(m.min_interval_s, `models.${key}.min_interval_s`),
       tpm_limit: m.tpm_limit === null || m.tpm_limit === undefined ? null : num(m.tpm_limit, `models.${key}.tpm_limit`, 1),
+      rejects_foreign_tool_history: bool(m.rejects_foreign_tool_history, `models.${key}.rejects_foreign_tool_history`),
     };
   }
   if (Object.keys(models).length === 0) fail("models is empty");

@@ -66,6 +66,7 @@ export type DecisionContext = {
   tools_in_flight: number;
   failed?: { status?: number; error?: string; model_id?: string };
   floor_active: string[]; // sticky floors already triggered
+  tool_call_models?: string[]; // refs (provider/id) of every model that made a tool call in the history (R-COMPAT)
 };
 
 /** What an engine (or the final router) returns. */

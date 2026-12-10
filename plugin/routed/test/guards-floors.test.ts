@@ -105,3 +105,42 @@ test("an engine that throws falls back to the rules engine", async () => {
   assert.match(d.engine_fallback ?? "", /kaput/);
   assert.equal(d.rule, "R-HOLD");
 });
+
+// ---- R-COMPAT (bug found in tuning run runs/tuning/Best-20261210-114033: B -> M-low got HTTP 400, task ended) ----
+import { readFileSync as readFixture } from "node:fs";
+const B_REF = policy.models.B.ref;
+const A_REF = policy.models.A.ref;
+const M_REF = policy.models.M.ref;
+
+test("R-COMPAT: step-up from B with Lightning tool calls in history skips Flash-Lite and goes to A", () => {
+  const g = applyGuards(ctx({ tool_call_models: [B_REF] }), decisionFor(policy, "M-low", "R-UP-STALL", "x"));
+  assert.equal(g.decision.rung, "A");
+  assert.equal(g.steps[0].rule, "R-COMPAT");
+  assert.equal(g.decision.rule, "R-UP-STALL"); // still a step-up for R-NS-WARM
+});
+test("R-COMPAT: step-down from A with foreign tool calls skips both Flash-Lite rungs to B", () => {
+  const g = applyGuards(ctx({ current_rung: "A", tool_call_models: [A_REF], cache: cache({}) }), decisionFor(policy, "M-high", "R-DOWN", "x"));
+  assert.equal(g.decision.rung, "B");
+});
+test("R-COMPAT: Flash-Lite allowed when only Flash-Lite (or nobody) made tool calls", () => {
+  assert.equal(applyGuards(ctx({ tool_call_models: [] }), decisionFor(policy, "M-low", "R-UP-FAIL", "x")).decision.rung, "M-low");
+  assert.equal(applyGuards(ctx({ current_rung: "M-low", tool_call_models: [M_REF] }), decisionFor(policy, "M-high", "R-UP-FAIL", "x")).decision.rung, "M-high");
+});
+test("R-COMPAT: no compatible rung in the direction -> stay on the current rung", () => {
+  // from A stepping up is impossible anyway; from M-high with A history, an up-move to A is fine; a down-move from B stays B
+  const g = applyGuards(ctx({ current_rung: "B", tool_call_models: [A_REF] }), decisionFor(policy, "M-low", "R-LLM", "x"));
+  assert.equal(g.decision.rung, "A"); // up direction: next compatible is A
+});
+test("regression: the real tuning call 22 now routes to A instead of Flash-Lite", async () => {
+  const rec = JSON.parse(readFixture(new URL("./fixtures/tuning-best-rules-call22.json", import.meta.url), "utf8"));
+  assert.equal(rec.decision.rung, "M-low"); // what happened
+  assert.deepEqual(rec.http_statuses, [400]);
+  const ei = rec.engine_inputs;
+  const d = await decide(
+    ctx({ reason: ei.reason, current_rung: ei.current_rung, calls_since_switch: ei.calls_since_switch, signals: ei.signals, cache: ei.cache, estimates: rec.estimates, spent_list_usd: ei.spent_list_usd, recent_latency_s: ei.recent_latency_s, tools_in_flight: ei.tools_in_flight, floor_active: ei.floor_active, tool_call_models: [B_REF] }),
+    rulesEngine,
+  );
+  assert.equal(d.engine_output.rung, "M-low");
+  assert.equal(d.rung, "A");
+  assert.ok(d.guards.some((x) => x.rule === "R-COMPAT"));
+});

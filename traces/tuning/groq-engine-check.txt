@@ -1,0 +1,3 @@
+# scripts/groq_engine_check.mjs, run 2026-12-10T11:40:57Z in trp-pi:1.7.0 (--env-file .env; no key printed)
+{"check":"live","timeout_ms":4000,"ms":663,"fallback":null,"rung":"M-low","rule":"R-UP-FAIL","confidence":0.9,"reason":"LLM: Failed commands after edit threshold reached"}
+{"check":"forced-timeout","timeout_ms":1,"ms":8,"fallback":"timeout after 1 ms","rung":"M-low","rule":"R-UP-FAIL","confidence":1,"reason":"step up: 2 failed commands in a row after an edit (LLM engine fell back: timeout after 1 ms)"}

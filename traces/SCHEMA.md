@@ -55,6 +55,6 @@ Pi compacted the conversation: `reason`, `from_extension`, `will_retry`; every m
 
 ## `outcome` (added by `scripts/trace_join.py`)
 
-`trial`, `task_name`, `reward`, `class` (`passed` | `failed` | `rate_limited` | `no_trace` | `error`), `passed`,
-`counts_as_model_failure` (true only for `failed`), `rate_limited_end`, `exception`, `started_at`, `finished_at`.
+`trial`, `task_name`, `reward`, `class` (`passed` | `failed` | `rate_limited` | `provider_error` | `no_trace` | `error`),
+`passed`, `counts_as_model_failure` (true only for `failed`), `rate_limited_end`, `last_error`, `exception`, `started_at`, `finished_at`.
 The same object is copied into every record of the joined file as `outcome`.

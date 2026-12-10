@@ -3,6 +3,7 @@
 // or an unusable answer, the rules engine decides instead. Guards and floors run afterwards as for any engine.
 import { rungIndex, type Policy } from "../policy.ts";
 import { stepUpRule } from "../signals.ts";
+import { rungCompatible } from "../guards.ts";
 import type { Decision, DecisionContext, Engine } from "../types.ts";
 import { decisionFor, rulesEngine } from "./rules.ts";
 
@@ -25,6 +26,7 @@ export function summarize(ctx: DecisionContext) {
         effort: r.effort,
         effort_applies: m.effort_applies,
         list_price_per_mtok: m.list_price,
+        available: rungCompatible(p, r.rung, ctx.tool_call_models ?? []), // false: R-COMPAT will refuse it
         cache_warm: ctx.cache[r.model]?.warm ?? false,
         est_next_call_usd: e ? round(e.usd_now) : null,
         est_horizon_usd: e ? round(e.usd_horizon) : null,
