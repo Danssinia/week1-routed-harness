@@ -110,5 +110,6 @@ test("llm: missing key -> fallback, no request made", async () => {
 test("engines are swapped by ROUTER_ENGINE alone", () => {
   assert.equal(makeEngine("rules").name, "rules");
   assert.equal(makeEngine("llm").name, "llm");
+  assert.equal(makeEngine("groq").name, "llm"); // alias
   assert.throws(() => makeEngine("magic"), /ROUTER_ENGINE/);
 });

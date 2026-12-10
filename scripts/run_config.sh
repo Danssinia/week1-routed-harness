@@ -11,6 +11,7 @@
 # turn cap and the same pacing; only ROUTER_PIN differs. <ids-file>: one task id per line (# comments allowed), e.g.
 # BerriAI__litellm-14715 or swe-rebench/BerriAI__litellm-14715.
 #
+# RUNS_ROOT (default runs): where the job folder goes, e.g. RUNS_ROOT=runs/tuning for tuning runs.
 # Pacing: inside each task the plugin waits between requests per model (R-PACE: min interval, Gemini TPM); between
 # tasks this script sleeps TASK_GAP_S (default 60). Tasks run one at a time (-n 1).
 # Safety: refuses ids listed in config/heldout_ids.txt (if that file exists). Pi runs only in Harbor's task container.
@@ -30,6 +31,7 @@ readonly TURN_CAP=50            # same for every config; ~50 calls/task is the p
 readonly DATASET="swe-rebench/swe-rebench-leaderboard@sha256:ebe7444e313a0d8db94fa541139826eaebe2b0abcd4900c6f73e750494910dca"
 readonly GEMINI_RPD=500         # gemini-3.5-flash-lite free tier (SETUP_NOTES.md)
 TASK_GAP_S="${TASK_GAP_S:-60}"
+RUNS_ROOT="${RUNS_ROOT:-runs}"   # e.g. runs/tuning; joined traces go to the mirror path under traces/
 ENGINE="${ROUTER_ENGINE:-rules}"
 
 case "$CONFIG" in
@@ -40,7 +42,7 @@ case "$CONFIG" in
 esac
 [ -f "$IDS_FILE" ] || { echo "ids file not found: $IDS_FILE" >&2; exit 2; }
 [ -f .env ] || { echo ".env missing (keys)" >&2; exit 2; }
-case "$ENGINE" in rules|llm) ;; *) echo "ROUTER_ENGINE must be rules or llm" >&2; exit 2 ;; esac
+case "$ENGINE" in rules|llm|groq) ;; *) echo "ROUTER_ENGINE must be rules, llm or groq (alias of llm)" >&2; exit 2 ;; esac
 
 got_harbor="$(harbor --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
 [ "$got_harbor" = "$HARBOR_VERSION" ] || { echo "need Harbor $HARBOR_VERSION, found '${got_harbor}'" >&2; exit 1; }
@@ -59,7 +61,8 @@ if [ "$CONFIG" = Best ] && [ $(( ${#IDS[@]} * TURN_CAP )) -gt "$GEMINI_RPD" ]; t
 fi
 
 JOB="${CONFIG}-$(date -u +%Y%m%d-%H%M%S)"
-OUT="runs/$JOB"
+OUT="$RUNS_ROOT/$JOB"
+TRACES_OUT="traces/${OUT#runs/}"
 mkdir -p "$OUT"
 {
   echo "config=$CONFIG pin=${PIN:-none} engine=$ENGINE turn_cap=$TURN_CAP pi=$PI_VERSION harbor=$HARBOR_VERSION"
@@ -71,8 +74,8 @@ mkdir -p "$OUT"
 cat "$OUT/RUN_INFO.txt"
 
 AE=(--ae 'NVIDIA_API_KEY=${NVIDIA_API_KEY}' --ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' --ae "ROUTER_ENGINE=$ENGINE")
-[ "$ENGINE" = llm ] && AE+=(--ae 'GROQ_API_KEY=${GROQ_API_KEY}')
-[ -n "$PIN" ] && AE+=(--ae "ROUTER_PIN=$PIN")
+if [ "$ENGINE" != rules ]; then AE+=(--ae 'GROQ_API_KEY=${GROQ_API_KEY}'); fi
+if [ -n "$PIN" ]; then AE+=(--ae "ROUTER_PIN=$PIN"); fi
 
 i=0
 for id in "${IDS[@]}"; do
@@ -90,5 +93,5 @@ for id in "${IDS[@]}"; do
 done
 
 echo "finished=$(date -u +%FT%TZ)" >> "$OUT/RUN_INFO.txt"
-for sub in "$OUT"/*/; do python3 scripts/trace_join.py "$sub" --out "traces/$JOB/$(basename "$sub")" || true; done
+for sub in "$OUT"/*/; do python3 scripts/trace_join.py "$sub" --out "$TRACES_OUT/$(basename "$sub")" || true; done
 python3 scripts/results.py "$OUT"

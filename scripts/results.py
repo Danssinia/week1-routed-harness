@@ -42,9 +42,18 @@ def find_trials(run: Path) -> list[Path]:
     return sorted(p.parent for p in run.rglob("result.json") if (p.parent / "agent").is_dir())
 
 
+def traces_root_for(run: Path) -> Path:
+    """runs/<a>/<b> -> traces/<a>/<b> (the layout run_config.sh writes); otherwise traces/<run name>."""
+    parts = run.resolve().parts
+    if "runs" in parts:
+        i = len(parts) - 1 - parts[::-1].index("runs")
+        return Path(*parts[:i], "traces", *parts[i + 1 :])
+    return Path("traces") / run.name
+
+
 def trace_records(run: Path, trial: Path) -> list[dict]:
     rel = trial.parent.relative_to(run) if trial.parent != run else Path()
-    joined = Path("traces") / run.name / rel / f"{trial.name}.jsonl"
+    joined = traces_root_for(run) / rel / f"{trial.name}.jsonl"
     if joined.exists():
         return [r for r in read_jsonl(joined) if r.get("type") != "outcome"]
     recs: list[dict] = []
