@@ -1,0 +1,16 @@
+fetched 2026-12-10T10:38:45Z from https://openrouter.ai/api/v1/models/<id>/endpoints (USD per token)
+== nvidia/nemotron-3-ultra-550b-a55b name NVIDIA: Nemotron 3 Ultra
+  KT kt prompt/token 0.00000025 completion/token 0.000002 cache_read 0.0000001
+  Fireworks fireworks/spot prompt/token 0.0000003 completion/token 0.0000012 cache_read 0.00000006
+  DeepInfra deepinfra/fp4/flex prompt/token 0.0000004 completion/token 0.00000176 cache_read 0.00000008
+  DeepInfra deepinfra/fp4 prompt/token 0.0000005 completion/token 0.0000022 cache_read 0.0000001
+  Fireworks fireworks prompt/token 0.0000006 completion/token 0.0000024 cache_read 0.00000012
+  BaseTen baseten/fp4/us prompt/token 0.0000006 completion/token 0.0000024 cache_read 0.00000012
+  DeepInfra deepinfra/fp4/priority prompt/token 0.00000075 completion/token 0.0000033 cache_read 0.00000015
+== nvidia/nemotron-3.5-lightning name NVIDIA: Nemotron 3.5 Lightning
+  Darkbloom darkbloom/int4 prompt/token 0.00000002 completion/token 0.000000096 cache_read 0.00000001
+  Fireworks fireworks/spot prompt/token 0.000000025 completion/token 0.0000001 cache_read 0.000000005
+  ModelRun modelrun/fp4 prompt/token 0.00000005 completion/token 0.00000016 cache_read 0.00000001
+  Fireworks fireworks prompt/token 0.00000005 completion/token 0.0000002 cache_read 0.00000001
+  DeepInfra deepinfra/bf16 prompt/token 0.00000006 completion/token 0.00000016 cache_read 0.00000003
+  CoreWeave coreweave/bf16 prompt/token 0.00000007 completion/token 0.0000002 cache_read 0.00000004

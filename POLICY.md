@@ -1,0 +1,124 @@
+# Routing policy (version 1.0.0)
+
+This page explains, in plain words, how the routing plugin decides which AI model answers each step of a coding task.
+The settings live in [`plugin/routed/policy.yaml`](plugin/routed/policy.yaml). Every rule below has an id such as
+`R-CEIL`. The same id appears in the code that enforces it, and an automated test
+(`plugin/routed/test/policy-coverage.test.ts`) fails if a rule here has no code or the code has a rule not listed here.
+
+## The three models
+
+| Name | Model | Role | List price, $ per 1M tokens (input / cached input / output) | What we actually pay |
+|---|---|---|---|---|
+| **A** | `nvidia/nemotron-3-ultra-550b-a55b` | strongest | 0.60 / 0.12 / 2.40, **borrowed** from Fireworks' listing (NVIDIA publishes none) | $0 (free trial) |
+| **M** | `google/gemini-3.5-flash-lite` | middle | 0.30 / 0.03 / 2.50, Google's paid-tier list price | $0 (free tier) |
+| **B** | `nvidia/nemotron-3.5-lightning-30b-a3b` | cheapest | 0.05 / 0.01 / 0.20, **borrowed** from Fireworks' listing | $0 (free trial) |
+
+The list prices tell us what the same work *would* cost on a paid plan. Every cost estimate the plugin shows is
+labelled as list price or paid price, never mixed. Sources: `interim/SOURCES.md`.
+
+**`R-ALLOW`: only these three models.** The router never sends work to any other model. If an engine suggests an
+unknown model, the suggestion is replaced by the current one and the trace records why.
+
+## The ladder
+
+The router moves along a ladder, one rung at a time, from cheapest to strongest:
+
+1. **B** (Lightning)
+2. **M-low** (Flash-Lite, low reasoning effort)
+3. **M-high** (Flash-Lite, high reasoning effort)
+4. **A** (Ultra)
+
+Reasoning effort only changes anything on the Google model. Pi sends no effort setting to NVIDIA, so for A and B
+the effort is recorded but has no effect (listed in `KNOWN_GAPS.md`).
+
+## Where a task starts and what limits it
+
+- **`R-START`: start cheap.** Every task starts on rung **B**.
+- **`R-CEIL`: cost ceiling.** If the task's list-price estimate reaches **$0.50**, the router drops to the cheapest
+  rung for the rest of the task. A floor (below) still wins: sensitive work stays on A even past the ceiling, and the
+  trace says so.
+- **`R-LAT`: latency target.** If the last **3** calls on the current model each took longer than **60 seconds**,
+  the router steps down one rung.
+
+## Floors: work that always gets the strongest model
+
+**`R-FLOOR`.** When the task touches a file under **`payments/`** or **`auth/`** (in the task text, a file it reads or
+edits, or a command it runs), every later step uses tier **strong** (model A) for the rest of the task. Floors are
+checked **after** the engine has answered, in code, so no engine can choose a cheaper model for this work.
+
+## When the router steps up (to a stronger rung)
+
+The router watches what happens in the task, counting from the last time it changed rung:
+
+- **`R-UP-FAIL`.** After a file edit, **2 commands or test runs in a row fail**.
+- **`R-UP-EDITS`.** The **same file has been edited 3 or more times**.
+- **`R-UP-STALL`.** **8 turns** go by with no successful edit and no command that turned from failing to passing.
+
+When one of these fires, the next step goes one rung up.
+
+## When the router steps down (to a cheaper rung)
+
+**`R-DOWN`.** After **4 good turns in a row** (no failed command, no step-up signal) above the starting rung, the
+router steps down one rung. **But only if** the current model's prompt cache is cold, or the switch pays for itself
+(see "Switch economics").
+
+## When the router will not switch
+
+- **`R-NS-TOOL`: never in the middle of a tool run.** While a command or file tool is still executing, the model stays.
+- **`R-NS-RETRY`: never on a retry.** If a request failed (for example a 429 "rate limited" from the provider), the
+  retry goes to the same model. A rate-limit is logged as a rate-limit, never counted as the model failing.
+- **`R-NS-WARM`: not away from a warm cache unless it pays.** If the current model has recently seen this
+  conversation (its cache is warm), the router stays unless switching is cheaper over the next few calls.
+  Exempt: floors, step-ups, the cost ceiling and the latency rule (those exist for safety, quality or speed).
+- **`R-NS-GAP`: no flip-flopping.** At least **2** calls between switches. Floors are exempt.
+- **`R-HOLD`.** If no rule fires, the model stays where it is.
+
+## Switch economics
+
+**`R-ECON`.** Before any switch the router writes down two estimates from the size of the conversation so far,
+the cache state, and the list prices:
+
+- **stay** = the part the current model has cached, at the cached price, plus the new tokens at the normal price;
+- **switch** = the whole conversation at the new model's normal price (a new model has nothing cached), plus the new tokens.
+
+A switch "pays" when the switch cost now plus the next 4 calls on the new model (cache warm by then) is less than
+staying for the same 5 calls. After the call, the router logs what the provider actually reported and how far off
+the estimate was.
+
+**`R-COMPACT`: compaction resets the cache.** When Pi shortens a long conversation (compaction), every model's
+cache counts as cold.
+
+A model's cache also counts as cold right after a switch away from it, or once it has been idle longer than the
+cache lifetime (5 minutes, an assumption we still need to measure; see `KNOWN_GAPS.md`).
+
+## Two levels of routing
+
+- **Level 1: each call.** Each request to a model is routed by the rules above. The router never changes the
+  request itself, only which model receives it.
+- **`R-SUB`: level 2, sub-tasks.** The working model can hand a self-contained job (for example "run the tests and
+  summarise the failures") to a sub-task. A sub-task starts with a fresh, empty conversation and a written
+  specification, runs on the cheapest rung **B**, and returns a summary. Floors apply here too: a sub-task
+  that names `payments/` or `auth/` runs on A.
+
+## Engines
+
+Two interchangeable "engines" suggest the next model. The rules above are applied to whatever they suggest.
+
+- **Rules engine** (default): the step-up, step-down and latency rules above, with no AI involved.
+- **AI engine**: a small, fast model (Groq `openai/gpt-oss-20b`) reads a short summary of the task's state and suggests
+  a rung. **`R-ENGINE-FALLBACK`:** if it does not answer within 4 seconds, or answers with something
+  unusable, the rules engine decides instead.
+
+Which engine runs is chosen by one setting outside this policy: `ROUTER_ENGINE=rules` or `ROUTER_ENGINE=llm`.
+
+## Routing off
+
+**`R-PIN`.** Setting `ROUTER_PIN=A` (or `B`, or `M`) turns routing off: every call goes to that model, nothing is
+delegated, and the plugin still writes its trace and receipt so pinned runs can be compared with routed ones.
+
+## What you see
+
+- `/route` in Pi explains the latest decisions in plain words.
+- At the end of each task, a **receipt** lists the model mix, the cost actually paid ($0 on free tiers), the
+  list-price estimate, the cache hit rate, and an *estimate* of what the task would have cost pinned to model A.
+- Every decision is one line in a trace file (`traces/`).
