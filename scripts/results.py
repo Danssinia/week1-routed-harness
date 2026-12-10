@@ -12,6 +12,7 @@ Per run (runs/<JOB>, as written by scripts/run_config.sh; any folder below it ho
   cache hit rate                  cached input / all input tokens, provider-reported, all calls incl. sub-tasks
   median latency per LLM call     successful level-1 calls, from the trace (`latency_s`)
   wall-clock per task             Harbor trial started_at -> finished_at (result.json); median and mean
+  one result per task             a retried task (run_all.sh) counts once: its latest attempt
   switches                        level-1 switches whose request reached the provider (HTTP status or tokens);
                                   switch decisions that were never sent (e.g. aborted by the turn cap) listed apart
 
@@ -78,6 +79,16 @@ def summarize(run: Path) -> dict:
     from trace_join import classify  # same outcome rules as the joined traces
 
     trials = find_trials(run)
+    # One result per task: when run_all.sh retried a task, only its latest attempt counts.
+    latest: dict[str, tuple[str, Path]] = {}
+    for t in trials:
+        r = json.loads((t / "result.json").read_text())
+        key = r.get("task_name") or t.name
+        fin = r.get("finished_at") or ""
+        if key not in latest or fin > latest[key][0]:
+            latest[key] = (fin, t)
+    superseded = len(trials) - len(latest)
+    trials = sorted(t for _, t in latest.values())
     per_task = []
     split = {"uncached_input": 0.0, "cached_input": 0.0, "output": 0.0}
     paid = 0.0
@@ -148,6 +159,7 @@ def summarize(run: Path) -> dict:
         "tasks_provider_error": sum(1 for x in per_task if x["class"] == "provider_error"),
         "tasks_error_or_no_trace": sum(1 for x in per_task if x["class"] in ("error", "no_trace")),
         "tasks_missing_receipt": missing_receipt,
+        "superseded_attempts": superseded,
         "cost_total_paid_usd": paid,
         "cost_total_list_usd": total_list,
         "cost_total_list_split_usd": split,
@@ -195,6 +207,8 @@ def main() -> int:
         w = s["wall_clock_per_task_s"]
         print(f"- wall-clock per task: median {fmt(w and w['median'], 's')}, mean {fmt(w and w['mean'], 's')}")
         print(f"- switches: {s['switches_total']} (switch decisions incl. requests never sent: {s['switch_decisions_total']})")
+        if s["superseded_attempts"]:
+            print(f"- note: {s['superseded_attempts']} earlier attempt(s) of retried tasks are not counted (latest attempt per task)")
         if s["tasks_missing_receipt"]:
             print(f"- note: {s['tasks_missing_receipt']} task(s) have no receipt; their cost is missing from the totals")
         print()

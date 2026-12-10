@@ -119,11 +119,16 @@ import { isDecisionPoint } from "../src/engines/llm.ts";
 const okBody = (model: string) => ({ choices: [{ message: { content: '{"rung":"A","confidence":0.8,"reason":"stuck"}' } }], usage: { prompt_tokens: 745, completion_tokens: 70, total_tokens: 815 }, model });
 
 test("decision points: signals near a threshold, a firing rule, or every 10th call; otherwise rules hold without a request", async () => {
+  assert.equal(policy.engines.llm.near_margin, 0); // shipped: only firing rules and every 10th call
   assert.equal(isDecisionPoint(ctx()).yes, false); // call 5, quiet
   assert.equal(isDecisionPoint(ctx({ call_index: 10 })).yes, true);
-  assert.equal(isDecisionPoint(ctx({ signals: sig({ failures_after_edit: 1 }) })).yes, true); // within 1 of 2
-  assert.equal(isDecisionPoint(ctx({ signals: sig({ turns_without_progress: 7 }) })).yes, true);
-  assert.equal(isDecisionPoint(ctx({ current_rung: "A", signals: sig({ good_turns_in_row: 3 }) })).yes, true);
+  assert.equal(isDecisionPoint(ctx({ signals: sig({ turns_without_progress: 8 }) })).yes, true); // R-UP-STALL fires
+  assert.equal(isDecisionPoint(ctx({ signals: sig({ turns_without_progress: 7 }) })).yes, false); // margin 0
+  assert.equal(isDecisionPoint(ctx({ current_rung: "A", signals: sig({ good_turns_in_row: 4 }) })).yes, true); // R-DOWN
+  const m1 = { ...policy, engines: { llm: { ...policy.engines.llm, near_margin: 1 } } };
+  assert.equal(isDecisionPoint(ctx({ policy: m1, signals: sig({ failures_after_edit: 1 }) })).yes, true); // within 1 of 2
+  assert.equal(isDecisionPoint(ctx({ policy: m1, signals: sig({ turns_without_progress: 7 }) })).yes, true);
+  assert.equal(isDecisionPoint(ctx({ policy: m1, current_rung: "A", signals: sig({ good_turns_in_row: 3 }) })).yes, true);
   assert.equal(isDecisionPoint(ctx({ current_rung: "B", signals: sig({ good_turns_in_row: 9 }) })).yes, false); // already at the start rung
   let calls = 0;
   const e = makeLlmEngine({ fetch: async () => { calls++; throw new Error("no"); }, env });

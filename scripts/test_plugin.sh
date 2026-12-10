@@ -9,4 +9,4 @@ docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
 echo "== Harbor adapter tests =="
 PYTHONPATH="$PWD" "$HOME/.local/share/uv/tools/harbor/bin/python" -m unittest -v tests.test_harbor_agent
 echo "== script tests =="
-python3 -m unittest -v tests.test_scripts
+python3 -m unittest -v tests.test_scripts tests.test_run_all

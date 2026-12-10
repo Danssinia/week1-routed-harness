@@ -1,0 +1,6 @@
+config=Best pin=none engine=rules turn_cap=50 pi=1.7.0 harbor=0.28.0
+dataset=swe-rebench/swe-rebench-leaderboard@sha256:ebe7444e313a0d8db94fa541139826eaebe2b0abcd4900c6f73e750494910dca
+policy=policies/tuning-start-flash-lite.yaml policy_sha256=5193656281e9fc9a89c03fdfbf749458c0c51c6602300bc11d3fa507404da2b4
+plugin_commit=3324843d66a63e95a41ad0782286d44e274d8043-dirty
+started=2026-12-10T12:56:15Z tasks=1
+finished=2026-12-10T13:11:53Z

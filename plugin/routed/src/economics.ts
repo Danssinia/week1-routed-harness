@@ -143,7 +143,7 @@ export class CacheTracker {
         cached_prefix_tokens: 0,
         reusable_prefix_tokens: e.last_prompt_tokens + e.last_output_tokens,
       };
-    // The provider caches the last request's prompt AND its response (measured: tuning traces, 163/166 exact with blocks).
+    // The provider caches the last request's prompt AND its response (measured: tuning traces, 162/166 exact with blocks).
     return { model_key: modelKey, warm: true, why: `served the last call ${idle.toFixed(0)} s ago`, cached_prefix_tokens: e.last_prompt_tokens + e.last_output_tokens };
   }
   all(nowMs: number): Record<string, CacheInfo> {

@@ -26,7 +26,7 @@ models:
     min_interval_s: 6            # pacing; observed: 10 requests at 6 s gaps, no 429 (SETUP_NOTES.md, NVIDIA load test)
     tpm_limit: null              # not published
     rejects_foreign_tool_history: false
-    cache_block_tokens: 4384     # measured: every cached count on Ultra is a multiple of 4,384 (traces/tuning, 59 calls; DESIGN.md FINDINGS)
+    cache_block_tokens: 4384     # measured: every non-zero cached count on Ultra is a multiple of 4,384 (traces/tuning; DESIGN.md finding 2)
   M:
     provider: google              # reads GEMINI_API_KEY
     id: gemini-3.5-flash-lite
@@ -54,7 +54,7 @@ models:
     min_interval_s: 4            # observed: 15 requests at 4 s gaps, no 429 (SETUP_NOTES.md, NVIDIA load test)
     tpm_limit: null
     rejects_foreign_tool_history: false
-    cache_block_tokens: 2112     # measured: every cached count on Lightning is a multiple of 2,112 (traces/tuning, 106 calls)
+    cache_block_tokens: 2112     # measured: every non-zero cached count on Lightning is a multiple of 2,112 (traces/tuning; DESIGN.md finding 2)
 
 # The ladder the router climbs and descends, cheapest first. A "rung" is a model plus a reasoning effort.
 # Effort only reaches the provider where effort_applies is true (Gemini).
@@ -130,5 +130,6 @@ engines:
     # consulted only at decision points: the rules engine would move, a signal is within near_margin of firing, or
     # every every_n_calls calls. Elsewhere the rules engine holds (trace: engine_actual "rules (not a decision point)").
     consult: decision_points     # decision_points | every_call
-    near_margin: 1
+    near_margin: 0               # measured: margin 1 consulted Groq on 61% of calls in one run (25.8K tokens/task, over budget);
+                                 # margin 0 = 19% of calls over all Best tuning traces (~157 Groq tokens per agent call)
     every_n_calls: 10

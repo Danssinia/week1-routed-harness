@@ -15,7 +15,8 @@ RESULT = {"task_name": "swe-rebench/x__y-1", "exception_info": None,
           "started_at": "2026-12-10T10:00:00Z", "finished_at": "2026-12-10T10:05:00Z"}
 
 
-def trial(root: Path, name: str, reward, records, result=RESULT):
+def trial(root: Path, name: str, reward, records, result=None):
+    result = {**RESULT, "task_name": f"swe-rebench/{name}__t-1", **(result or {})}
     t = root / name
     (t / "agent" / "routing").mkdir(parents=True)
     (t / "verifier").mkdir()
@@ -46,7 +47,7 @@ class TestScripts(unittest.TestCase):
                                     dec(2, 200, 1000, 50, 4.0, switched=True), end(0.002, 0.0001, 0.001)])
         trial(self.job, "fail", 0, [dec(1, 1000, 0, 100, 6.0), end(0.001, 0.0, 0.0005)])
         trial(self.job, "ratelimited", 0, [dec(1, 1000, 0, 0, 1.0, rl=True, stop="error"), end(0.0005, 0, 0, rl=True)])
-        trial(self.job, "broken", None, [], result={**RESULT, "exception_info": {"exception_type": "AgentSetupError"}})
+        trial(self.job, "broken", None, [], result={"exception_info": {"exception_type": "AgentSetupError"}})
         bad = dec(2, 0, 0, 0, 1.7, switched=True, stop="error")
         bad["error"] = "400 Function call is missing a thought_signature"
         bad["http_statuses"] = [400]  # as in the real run: the request reached Google
@@ -85,3 +86,17 @@ class TestScripts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLatestAttempt(unittest.TestCase):
+    def test_retried_task_counts_once(self):
+        tmp = Path(tempfile.mkdtemp())
+        job = tmp / "Best"
+        first = {"task_name": "swe-rebench/same__t-1", "finished_at": "2026-12-12T10:00:00Z"}
+        retry = {"task_name": "swe-rebench/same__t-1", "finished_at": "2026-12-12T11:00:00Z"}
+        bad = dec(1, 100, 0, 0, 1.0, stop="error"); bad["error"] = "400"; bad["http_statuses"] = [400]
+        trial(job / "same__t-1", "a1", 0, [bad, {**end(0.001, 0, 0), "agent_outcome": {"last_stop_reason": "error", "last_error": "400", "ended_on_rate_limit": False}}], result=first)
+        trial(job / "same__t-1__retry1", "a2", 1, [dec(1, 100, 0, 5, 1.0), end(0.002, 0, 0)], result=retry)
+        s = results.summarize(job)
+        self.assertEqual((s["tasks_total"], s["tasks_passed"], s["tasks_provider_error"], s["superseded_attempts"]), (1, 1, 0, 1))
+        self.assertAlmostEqual(s["cost_total_list_usd"], 0.002)

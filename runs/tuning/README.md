@@ -42,3 +42,22 @@ the 50-turn cap (Harbor's max_turns extension) in the three capped runs.
   (-11% to -22%) because the cache is block-granular.
 - **Switch count note:** Pi's session counts 6 model changes in run 2; `results.py` counts 5, because the 6th (call 51)
   was aborted by the turn cap before it was sent (`96f162c`).
+
+## Phase 2b, 2026-12-10 (tuning only)
+
+| Run | Config | Policy | Reward | LLM calls | Trial wall clock | Model mix | Switches | Cache hit | List cost |
+|---|---|---|---|---|---|---|---|---|---|
+| `Best-20261210-123928` | Best, rules | 1.3.0 | **1** | 51 (cap) | 447.7 s | B + A | 5 (+1 never sent) | 90.9% | $0.0800 |
+| `Best-20261210-124808` | Best, Groq (decision points, margin 1) | 1.3.0 | **1** | 51 (cap) | 414.3 s | B + A | 2 (+1 never sent) | 90.9% | $0.0455 |
+| `Best-20261210-125615` | Best, rules, **starts on Flash-Lite** | 1.3.0-tuning-start-flash-lite | **1** | 49 (42 ok, 7 × 503) | 926.5 s | M only (M-low, M-high) | 2 effort switches | 88.1% | $0.1838 |
+
+Every figure was hand-checked against Pi's session log and `result.json` (`scripts/handcheck_run.py`); all match.
+- **`Best-20261210-123928`:** its trace join and results step did not run at the end, because `run_config.sh` was
+  edited while that run was executing it. Both were run by hand afterwards (same scripts). The Harbor run itself was
+  unaffected.
+- **Groq run:** 31 Groq consultations, 832 tokens each (801–928), 25,781 tokens for the task, median 474 ms. 0
+  fallbacks, 0 HTTP errors. This run used `near_margin: 1`; the policy now ships `near_margin: 0` (DESIGN.md, engine
+  choice).
+- **Flash-Lite run:** effort routing on Gemini shown (DESIGN.md finding 4). 7 × HTTP 503 (Pi retried each), 0 × 429.
+- **Estimator replay** over every tuning call: `runs/tuning/reestimate-2026-12-10.jsonl` (DESIGN.md finding 2).
+- **Budget:** `runs/tuning/friday-budget-rules.md`, `runs/tuning/friday-budget-groq.md`.

@@ -98,11 +98,14 @@ What is not done, not verified, or rests on an assumption. Each gap says what is
 
 ## Found in the Phase 2 smoke test (2026-12-10), tuning runs only
 
-24. **Flash-Lite is now almost unreachable.** `R-COMPAT` (added after Gemini's HTTP 400 on a switch) skips Flash-Lite
+24. **Kept by decision (Phase 2b).** The ladder stays B ↔ A. Effort routing on Gemini was shown in a tuning-only run
+    that started on Flash-Lite (DESIGN.md finding 4). Original note: **Flash-Lite is now almost unreachable.** `R-COMPAT` (added after Gemini's HTTP 400 on a switch) skips Flash-Lite
     once another model has made a tool call. Tasks start on B and B calls tools from its first turn, so the routed
     ladder is effectively B ↔ A, and effort routing (Gemini-only) never happens. Options: start some tasks on M, or
     find out whether Gemini accepts foreign tool calls in another form without rewriting the request.
-25. **The cost estimate runs low.** Prompt size is right (median estimate/actual 0.998–0.999), but the list cost
+25. **CLOSED (Phase 2b).** Block-aware, per-model estimates; median error now −0.2% over 171 calls (DESIGN.md finding 2).
+    Still open: Gemini (no fixed block, ~96% cached) and effort changes (first call after one can miss the cache;
+    −87% on one call). Original note: **The cost estimate runs low.** Prompt size is right (median estimate/actual 0.998–0.999), but the list cost
     estimate is 11–22% low at the median, because the providers cache whole blocks (2,112 / 2,192 tokens), not the
     whole previous prompt. Rounding the cached part down to the block size would fix most of it, but the block sizes
     are measured on one task only.
@@ -110,3 +113,11 @@ What is not done, not verified, or rests on an assumption. Each gap says what is
     is the same for all configs, but its level shapes pass rates.
 27. **The rules engine stepped up on R-UP-STALL only.** In both Best runs every step-up was R-UP-STALL (8 turns
     without progress, mostly reading). R-UP-FAIL and R-UP-EDITS never fired on this task.
+28. **Groq's daily token limit is not in its headers.** The response headers show 1,000 requests/day and 8,000
+    tokens/min for gpt-oss-20b and gpt-oss-120b (separate quotas). The 200K tokens/day figure comes from the brief.
+    With `near_margin: 0` the projection is 120K tokens for 10 tasks at cap 75.
+29. **One task.** Every engine and cap conclusion so far rests on `macbre__sql-metadata-553` (1–3 runs per
+    configuration). Run-to-run spread on that one task is ~2× in list cost (Groq: $0.0855 vs $0.0455).
+30. **Budget overhead.** The projection uses this task's fast setup (55–87 s per trial). The litellm task took
+    ~271 s; heavy tasks could add up to ~1.6 h over 30 trials. Concurrency 2 is not recommended (10 GB host RAM, 8 GB
+    per task container, per-process pacing).
