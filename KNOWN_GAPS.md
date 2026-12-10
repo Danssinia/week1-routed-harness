@@ -1,10 +1,11 @@
-# Known gaps: routing plugin, Phase 1 (2026-12-10)
+# Known gaps: routing plugin (Phase 1, updated after the Phase 2 smoke test, 2026-12-10)
 
 What is not done, not verified, or rests on an assumption. Each gap says what is known, what is not, and how to close it.
 
 ## Not yet exercised end to end
 
-1. **No Harbor run with the plugin yet.** Phase 1 allowed no SWE-rebench task. `plugin/harbor_agent.py:RoutedPi` is
+1. **CLOSED by the smoke test (2026-12-10):** four Harbor runs on tuning task `macbre__sql-metadata-553` (`runs/tuning/README.md`)
+   each wrote `plugin_loaded` to `agent/routing/`. Below is the original note. **No Harbor run with the plugin yet.** Phase 1 allowed no SWE-rebench task. `plugin/harbor_agent.py:RoutedPi` is
    tested offline only: flags, version pin and upload against a fake environment. Still unproven: that Harbor's
    nvm-installed Pi loads the uploaded plugin, that Pi parses `--router-trace-dir`, that Harbor accepts
    `-m router/auto` with `--skip-model-parsing-and-provider-mapping`, that `-i <id>` / `-i '*/<id>'` select the task,
@@ -15,7 +16,9 @@ What is not done, not verified, or rests on an assumption. Each gap says what is
 3. **Only the start rule ran live.** The hello-world test made one call: `R-START` → B (Lightning). Step-up/down,
    no-switch rules, floors, compaction, pacing waits, sub-tasks and multi-model switches are covered by unit tests
    only.
-4. **The LLM engine never called Groq.** All its tests stub `fetch`. Unknowns: whether `openai/gpt-oss-20b` on Groq
+4. **Mostly CLOSED by the smoke test:** run `Best-20261210-114717` made 50 live Groq decisions (median 485 ms, max
+   1,586 ms, 0 fallbacks); a live forced 1 ms timeout fell back to rules (`traces/tuning/groq-engine-check.txt`). Groq's
+   free-tier daily limit is still unverified. Original note: **The LLM engine never called Groq.** All its tests stub `fetch`. Unknowns: whether `openai/gpt-oss-20b` on Groq
    accepts `response_format: json_object` + `reasoning_effort: low` as sent, its real latency against the 4 s timeout,
    and its free-tier limits. SETUP_NOTES lists gpt-oss-120b at 30 RPM / 1K RPD / 8K TPM, and even that is unconfirmed
    as the free plan. One engine call per LLM call at ~50 calls/task would reach 1K RPD at ~20 tasks/day.
@@ -40,7 +43,9 @@ What is not done, not verified, or rests on an assumption. Each gap says what is
 
 ## Numbers that are assumptions or settings, not measurements
 
-11. **Cache TTL of 300 s for every model** is assumed. Gemini evidence: hits at 20–25 s gaps, a miss after 13.4 min
+11. **Update from the smoke test:** NVIDIA does cache. Lightning reports cached input in 2,112-token blocks and Ultra in
+    2,192-token blocks. A model's own prefix was still cached on returning to it after 1–4 min. The TTL itself is still
+    unmeasured. Original note: **Cache TTL of 300 s for every model** is assumed. Gemini evidence: hits at 20–25 s gaps, a miss after 13.4 min
     (`interim/OBSERVATIONS.md`). NVIDIA reported 0 cached tokens on every call so far, including today's single
     1,765-token call, so whether NVIDIA's endpoint caches at all is unknown. **Close it:** repeat a ≥5k-token prefix on
     each NVIDIA model and sweep the idle gap.
@@ -90,3 +95,18 @@ What is not done, not verified, or rests on an assumption. Each gap says what is
     the code. The behaviour behind each id is covered by the unit tests, not by that check.
 23. **Direct requests** (for example compaction summaries) are routed to the current model and traced, but Pi emits
     no assistant `message_end` for them. Their record therefore shows "no assistant message recorded", with no usage.
+
+## Found in the Phase 2 smoke test (2026-12-10), tuning runs only
+
+24. **Flash-Lite is now almost unreachable.** `R-COMPAT` (added after Gemini's HTTP 400 on a switch) skips Flash-Lite
+    once another model has made a tool call. Tasks start on B and B calls tools from its first turn, so the routed
+    ladder is effectively B ↔ A, and effort routing (Gemini-only) never happens. Options: start some tasks on M, or
+    find out whether Gemini accepts foreign tool calls in another form without rewriting the request.
+25. **The cost estimate runs low.** Prompt size is right (median estimate/actual 0.998–0.999), but the list cost
+    estimate is 11–22% low at the median, because the providers cache whole blocks (2,112 / 2,192 tokens), not the
+    whole previous prompt. Rounding the cached part down to the block size would fix most of it, but the block sizes
+    are measured on one task only.
+26. **The 50-turn cap binds.** Three of the four smoke runs hit it: A passed anyway, and B failed at the cap. The cap
+    is the same for all configs, but its level shapes pass rates.
+27. **The rules engine stepped up on R-UP-STALL only.** In both Best runs every step-up was R-UP-STALL (8 turns
+    without progress, mostly reading). R-UP-FAIL and R-UP-EDITS never fired on this task.

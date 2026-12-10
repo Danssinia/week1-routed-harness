@@ -1,0 +1,6 @@
+config=Best pin=none engine=rules turn_cap=50 pi=1.7.0 harbor=0.28.0
+dataset=swe-rebench/swe-rebench-leaderboard@sha256:ebe7444e313a0d8db94fa541139826eaebe2b0abcd4900c6f73e750494910dca
+policy_sha256=f062850d9b744d1f046c9e82ba798025d6e1b1644e3b9c6bb38b5e52f834974b
+plugin_commit=98af51726a7840f2bbbc41e5d6439c2971975865
+started=2026-12-10T11:40:33Z tasks=1
+finished=2026-12-10T11:44:31Z

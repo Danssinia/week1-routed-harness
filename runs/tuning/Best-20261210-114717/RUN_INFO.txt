@@ -1,0 +1,6 @@
+config=Best pin=none engine=groq turn_cap=50 pi=1.7.0 harbor=0.28.0
+dataset=swe-rebench/swe-rebench-leaderboard@sha256:ebe7444e313a0d8db94fa541139826eaebe2b0abcd4900c6f73e750494910dca
+policy_sha256=c92ef467761be5ecc65e349ddc052403f065ea4a44c59ca78d687b6f3480203d
+plugin_commit=cabcb1d6c866cee4bb3edb4b0945d5d1f0a5257f
+started=2026-12-10T11:47:17Z tasks=1
+finished=2026-12-10T11:56:24Z

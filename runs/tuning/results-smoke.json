@@ -1,0 +1,194 @@
+[
+  {
+    "run": "runs/tuning/Best-20261210-114033",
+    "tasks_total": 1,
+    "tasks_passed": 0,
+    "tasks_failed_model": 0,
+    "tasks_rate_limited": 0,
+    "tasks_provider_error": 1,
+    "tasks_error_or_no_trace": 0,
+    "tasks_missing_receipt": 0,
+    "cost_total_paid_usd": 0.0,
+    "cost_total_list_usd": 0.00640197,
+    "cost_total_list_split_usd": {
+      "uncached_input": 0.0021482500000000004,
+      "cached_input": 0.0032947199999999997,
+      "output": 0.000959
+    },
+    "cost_per_passed_task_paid_usd": null,
+    "cost_per_passed_task_list_usd": null,
+    "cost_per_passed_task_list_split_usd": {
+      "uncached_input": null,
+      "cached_input": null,
+      "output": null
+    },
+    "cache_hit_rate": 0.8846382072672694,
+    "median_latency_per_llm_call_s": 2.879,
+    "llm_calls_with_latency": 21,
+    "wall_clock_per_task_s": {
+      "median": 218.557214,
+      "mean": 218.557214
+    },
+    "switches_total": 1,
+    "switch_decisions_total": 1,
+    "tasks": [
+      {
+        "trial": "macbre__sql-metadata-553__96HAjVx",
+        "task": "swe-rebench/macbre__sql-metadata-553",
+        "class": "provider_error",
+        "reward": 0.0,
+        "llm_calls": 22,
+        "subtasks": 0,
+        "switches": 1,
+        "plugin_loaded": true,
+        "pi_version": "1.7.0",
+        "wall_clock_s": 218.557214,
+        "list_usd": 0.00640197
+      }
+    ]
+  },
+  {
+    "run": "runs/tuning/Best-20261210-114717",
+    "tasks_total": 1,
+    "tasks_passed": 1,
+    "tasks_failed_model": 0,
+    "tasks_rate_limited": 0,
+    "tasks_provider_error": 0,
+    "tasks_error_or_no_trace": 0,
+    "tasks_missing_receipt": 0,
+    "cost_total_paid_usd": 0.0,
+    "cost_total_list_usd": 0.08546150999999999,
+    "cost_total_list_split_usd": {
+      "uncached_input": 0.040879549999999994,
+      "cached_input": 0.03746496,
+      "output": 0.007116999999999999
+    },
+    "cost_per_passed_task_paid_usd": 0.0,
+    "cost_per_passed_task_list_usd": 0.08546150999999999,
+    "cost_per_passed_task_list_split_usd": {
+      "uncached_input": 0.040879549999999994,
+      "cached_input": 0.03746496,
+      "output": 0.007116999999999999
+    },
+    "cache_hit_rate": 0.8920524373509091,
+    "median_latency_per_llm_call_s": 4.417,
+    "llm_calls_with_latency": 50,
+    "wall_clock_per_task_s": {
+      "median": 532.646898,
+      "mean": 532.646898
+    },
+    "switches_total": 5,
+    "switch_decisions_total": 6,
+    "tasks": [
+      {
+        "trial": "macbre__sql-metadata-553__KbPEJFv",
+        "task": "swe-rebench/macbre__sql-metadata-553",
+        "class": "passed",
+        "reward": 1.0,
+        "llm_calls": 51,
+        "subtasks": 0,
+        "switches": 5,
+        "plugin_loaded": true,
+        "pi_version": "1.7.0",
+        "wall_clock_s": 532.646898,
+        "list_usd": 0.08546150999999999
+      }
+    ]
+  },
+  {
+    "run": "runs/tuning/A-20261210-115811",
+    "tasks_total": 1,
+    "tasks_passed": 1,
+    "tasks_failed_model": 0,
+    "tasks_rate_limited": 0,
+    "tasks_provider_error": 0,
+    "tasks_error_or_no_trace": 0,
+    "tasks_missing_receipt": 0,
+    "cost_total_paid_usd": 0.0,
+    "cost_total_list_usd": 0.26790696,
+    "cost_total_list_split_usd": {
+      "uncached_input": 0.092034,
+      "cached_input": 0.14835456000000002,
+      "output": 0.0275184
+    },
+    "cost_per_passed_task_paid_usd": 0.0,
+    "cost_per_passed_task_list_usd": 0.26790696,
+    "cost_per_passed_task_list_split_usd": {
+      "uncached_input": 0.092034,
+      "cached_input": 0.14835456000000002,
+      "output": 0.0275184
+    },
+    "cache_hit_rate": 0.8896219124142427,
+    "median_latency_per_llm_call_s": 8.9175,
+    "llm_calls_with_latency": 50,
+    "wall_clock_per_task_s": {
+      "median": 699.921103,
+      "mean": 699.921103
+    },
+    "switches_total": 0,
+    "switch_decisions_total": 0,
+    "tasks": [
+      {
+        "trial": "macbre__sql-metadata-553__pDeUJfi",
+        "task": "swe-rebench/macbre__sql-metadata-553",
+        "class": "passed",
+        "reward": 1.0,
+        "llm_calls": 51,
+        "subtasks": 0,
+        "switches": 0,
+        "plugin_loaded": true,
+        "pi_version": "1.7.0",
+        "wall_clock_s": 699.921103,
+        "list_usd": 0.26790696
+      }
+    ]
+  },
+  {
+    "run": "runs/tuning/B-20261210-121105",
+    "tasks_total": 1,
+    "tasks_passed": 0,
+    "tasks_failed_model": 1,
+    "tasks_rate_limited": 0,
+    "tasks_provider_error": 0,
+    "tasks_error_or_no_trace": 0,
+    "tasks_missing_receipt": 0,
+    "cost_total_paid_usd": 0.0,
+    "cost_total_list_usd": 0.018111540000000002,
+    "cost_total_list_split_usd": {
+      "uncached_input": 0.0041078999999999985,
+      "cached_input": 0.011552640000000003,
+      "output": 0.0024510000000000005
+    },
+    "cost_per_passed_task_paid_usd": null,
+    "cost_per_passed_task_list_usd": null,
+    "cost_per_passed_task_list_split_usd": {
+      "uncached_input": null,
+      "cached_input": null,
+      "output": null
+    },
+    "cache_hit_rate": 0.9336055121050054,
+    "median_latency_per_llm_call_s": 3.3565,
+    "llm_calls_with_latency": 50,
+    "wall_clock_per_task_s": {
+      "median": 290.27282,
+      "mean": 290.27282
+    },
+    "switches_total": 0,
+    "switch_decisions_total": 0,
+    "tasks": [
+      {
+        "trial": "macbre__sql-metadata-553__RWW9iJo",
+        "task": "swe-rebench/macbre__sql-metadata-553",
+        "class": "failed",
+        "reward": 0.0,
+        "llm_calls": 51,
+        "subtasks": 0,
+        "switches": 0,
+        "plugin_loaded": true,
+        "pi_version": "1.7.0",
+        "wall_clock_s": 290.27282,
+        "list_usd": 0.018111540000000002
+      }
+    ]
+  }
+]

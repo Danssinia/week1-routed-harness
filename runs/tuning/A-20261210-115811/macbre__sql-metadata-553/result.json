@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "id": "c5ad6d88-68f3-40b4-b942-33b0b8e8ad3d",
+    "started_at": "2026-12-10T14:58:19.192784",
+    "updated_at": "2026-12-10T15:09:59.161093",
+    "finished_at": "2026-12-10T15:09:59.161093",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__router/auto__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "macbre__sql-metadata-553__pDeUJfi"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 1389678,
+        "n_cache_tokens": 1236288,
+        "n_output_tokens": 11466,
+        "cost_usd": null
+    }
+}
