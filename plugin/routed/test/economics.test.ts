@@ -83,3 +83,20 @@ test("actual vs estimate: list and paid price, error in $ and %", () => {
   assert.equal(r.actual_cached_tokens, 9800);
   assert.equal(actualVsEstimate(policy, "B", { input: 1, cacheRead: 0, cacheWrite: 0, output: 0 }, undefined).error_usd, null);
 });
+
+test("return switch: a model that served this conversation within its TTL keeps its own prefix cached (tuning run 2)", () => {
+  // Shape of runs/tuning/Best-20261210-114717 calls 19 -> 24: B's last call (prompt 23,520, out 56), then A, then back to B.
+  const c = new CacheTracker(policy);
+  c.recordCall("B", { input: 288, cacheRead: 23_232, cacheWrite: 0, output: 56 }, 0);
+  c.recordCall("A", { input: 4007, cacheRead: 17_536, cacheWrite: 0, output: 403 }, 30_000);
+  const info = c.info("B", 40_000);
+  assert.equal(info.warm, false); // not warm for staying: A served the latest turns
+  assert.equal(info.reusable_prefix_tokens, 23_576);
+  const e = estimateAll(policy, "A", c.all(40_000), { prefix_tokens: 26_000, new_tokens: 500 }, 100);
+  assert.equal(e.B.cached_tokens, 23_576); // observed on the real call 24: 23,232 cached
+  close(e.B.usd_now, ((26_000 - 23_576 + 500) * 0.05 + 23_576 * 0.01 + 100 * 0.2) / 1e6);
+  // beyond the TTL nothing is reusable
+  assert.equal(c.info("B", (policy.models.B.cache_ttl_s + 1) * 1000).reusable_prefix_tokens, undefined);
+  // a model that never served the conversation: whole prefix uncached (the brief's formula)
+  assert.equal(e["M-low"].cached_tokens, 0);
+});

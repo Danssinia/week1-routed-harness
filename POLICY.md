@@ -95,6 +95,8 @@ the cache state, and the list prices:
 
 - **stay** = the part the current model has cached, at the cached price, plus the new tokens at the normal price;
 - **switch** = the whole conversation at the new model's normal price (a new model has nothing cached), plus the new tokens.
+  Exception, measured on 2026-12-10: when the router goes *back* to a model that served this conversation within its
+  cache lifetime, that model's own earlier part of the conversation is still cached, so it counts at the cached price.
 
 A switch "pays" when the switch cost now plus the next 4 calls on the new model (cache warm by then) is less than
 staying for the same 5 calls. After the call, the router logs what the provider actually reported and how far off

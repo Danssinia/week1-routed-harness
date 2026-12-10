@@ -37,6 +37,7 @@ export type CacheInfo = {
   warm: boolean;
   why: string; // e.g. "served last call 12 s ago", "idle 400 s > ttl 300 s", "compaction", "never used"
   cached_prefix_tokens: number; // tokens this model is expected to have cached for the current conversation
+  reusable_prefix_tokens?: number; // a model switched away from within its TTL: its own earlier prefix (prompt + output of its last call)
 };
 
 /** Cost estimate for routing the NEXT call to a rung (Stage 3). USD at list price. */

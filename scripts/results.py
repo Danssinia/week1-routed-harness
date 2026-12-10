@@ -12,7 +12,8 @@ Per run (runs/<JOB>, as written by scripts/run_config.sh; any folder below it ho
   cache hit rate                  cached input / all input tokens, provider-reported, all calls incl. sub-tasks
   median latency per LLM call     successful level-1 calls, from the trace (`latency_s`)
   wall-clock per task             Harbor trial started_at -> finished_at (result.json); median and mean
-  switches                        level-1 decisions with `switched: true`
+  switches                        level-1 switches whose request reached the provider (HTTP status or tokens);
+                                  switch decisions that were never sent (e.g. aborted by the turn cap) listed apart
 
 Every figure comes from a file under runs/ or traces/; a figure that has no source is printed as "n/a".
 Traces are read from traces/<JOB>/<sub>/<trial>.jsonl (joined by trace_join.py) when present, else from the trial's
@@ -84,6 +85,7 @@ def summarize(run: Path) -> dict:
     latencies: list[float] = []
     walls: list[float] = []
     switches = 0
+    switch_decisions = 0
     missing_receipt = 0
     for t in trials:
         recs = trace_records(run, t)
@@ -106,8 +108,15 @@ def summarize(run: Path) -> dict:
         for r in decisions:
             if r.get("latency_s") is not None and r.get("stop_reason") not in ("error", "aborted"):
                 latencies.append(float(r["latency_s"]))
-        n_sw = sum(1 for r in decisions if (r.get("decision") or {}).get("switched"))
+        # A switch counts only if its request reached the provider (an HTTP status or reported tokens); a request
+        # aborted before sending (e.g. by the turn cap) is a switch decision, not a switch.
+        def reached(r):
+            u = r.get("usage") or {}
+            return bool(r.get("http_statuses")) or (u.get("input") or 0) + (u.get("cached") or 0) + (u.get("output") or 0) > 0
+        sw_dec = [r for r in decisions if (r.get("decision") or {}).get("switched")]
+        n_sw = sum(1 for r in sw_dec if reached(r))
         switches += n_sw
+        switch_decisions += len(sw_dec)
         a, b = iso(oc["started_at"]), iso(oc["finished_at"])
         wall = (b - a).total_seconds() if a and b else None
         if wall is not None:
@@ -150,6 +159,7 @@ def summarize(run: Path) -> dict:
         "llm_calls_with_latency": len(latencies),
         "wall_clock_per_task_s": {"median": statistics.median(walls), "mean": statistics.fmean(walls)} if walls else None,
         "switches_total": switches,
+        "switch_decisions_total": switch_decisions,
         "tasks": per_task,
     }
 
@@ -184,7 +194,7 @@ def main() -> int:
         print(f"- median latency per LLM call: {fmt(s['median_latency_per_llm_call_s'], 's')} (n={s['llm_calls_with_latency']})")
         w = s["wall_clock_per_task_s"]
         print(f"- wall-clock per task: median {fmt(w and w['median'], 's')}, mean {fmt(w and w['mean'], 's')}")
-        print(f"- switches: {s['switches_total']}")
+        print(f"- switches: {s['switches_total']} (switch decisions incl. requests never sent: {s['switch_decisions_total']})")
         if s["tasks_missing_receipt"]:
             print(f"- note: {s['tasks_missing_receipt']} task(s) have no receipt; their cost is missing from the totals")
         print()

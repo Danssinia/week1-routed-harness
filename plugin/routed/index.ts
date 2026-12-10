@@ -102,6 +102,10 @@ export default function routedPlugin(pi: ExtensionAPI) {
     }
     const av = m ? actualVsEstimate(policy, p.model_key, u, p.est) : null;
     if (av) S.spent_list += av.actual_list_usd ?? 0;
+    // A switch counts once its request reached the provider (not, e.g., a request aborted by the turn cap before sending).
+    const reached = statuses.length > 0 || u.input + u.cacheRead + u.output > 0;
+    const switchEffective = !!p.record.decision?.switched && reached;
+    if (switchEffective) S.switches++;
     if (m) S.calls.push({ model_key: p.model_key, model_ref: policy.models[p.model_key].ref, input: u.input, cached: u.cacheRead, cache_write: u.cacheWrite, output: u.output, end_ms: now, ok, level: 1 });
     S.last_stop = m?.stopReason ?? null;
     S.last_error = m?.errorMessage ?? null;
@@ -117,6 +121,7 @@ export default function routedPlugin(pi: ExtensionAPI) {
       failure_class: failureClass(ok, m?.stopReason, statuses, m?.errorMessage ?? note),
       actual_vs_estimate: av,
       estimate_error_pct: av?.error_pct ?? null,
+      switch_effective: switchEffective,
       payload_observed: S.payload,
       note: note ?? null,
     };
@@ -284,7 +289,7 @@ export default function routedPlugin(pi: ExtensionAPI) {
       const modelChanged = curKey !== null && curKey !== key;
       const loss = modelChanged ? switchLoss(messages, spec.provider, spec.id) : null;
       if (fromRung !== null && final.rung !== fromRung) {
-        S.switches++;
+        // S.switches is counted in finishPending, once the request has reached the provider.
         S.calls_since_switch = 0;
         S.window_start = messages.length;
       } else S.calls_since_switch++;

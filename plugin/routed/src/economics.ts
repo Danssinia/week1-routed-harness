@@ -3,7 +3,8 @@
 //
 // R-ECON. The formulas follow the brief:
 //   stay   = cached prefix at the cached-read price + new tokens at the input price (+ expected output)
-//   switch = whole prefix uncached on the new model + new tokens (+ expected output)
+//   switch = whole prefix uncached on the new model + new tokens (+ expected output); if the new model served this
+//            conversation within its TTL, its own earlier prefix counts as cached (measured on 2026-12-10)
 // "Pays" compares the next call plus (H-1) warm calls after it (policy.economics.payback_horizon_calls = H).
 import { rungIndex, type Policy, type Price } from "./policy.ts";
 import type { CacheInfo, Estimate, Msg } from "./types.ts";
@@ -97,7 +98,16 @@ export class CacheTracker {
     const idle = (nowMs - e.last_end_ms) / 1000;
     if (idle > ttl) return { model_key: modelKey, warm: false, why: `idle ${idle.toFixed(0)} s > cache TTL ${ttl} s`, cached_prefix_tokens: 0 };
     if (this.current !== modelKey)
-      return { model_key: modelKey, warm: false, why: "another model served the latest turns (cold after a switch)", cached_prefix_tokens: 0 };
+      // Cold for staying (another model served the latest turns), but the provider still holds this model's own
+      // earlier prefix until the TTL: observed in tuning run Best-20261210-114717, returns to B and A read
+      // 23,232 and 21,920 cached tokens on the first call back.
+      return {
+        model_key: modelKey,
+        warm: false,
+        why: `another model served the latest turns; its own prefix from ${idle.toFixed(0)} s ago may still be cached`,
+        cached_prefix_tokens: 0,
+        reusable_prefix_tokens: e.last_prompt_tokens + e.last_output_tokens,
+      };
     return { model_key: modelKey, warm: true, why: `served the last call ${idle.toFixed(0)} s ago`, cached_prefix_tokens: e.last_prompt_tokens };
   }
   all(nowMs: number): Record<string, CacheInfo> {
@@ -135,7 +145,11 @@ export function estimateAll(
   for (const r of policy.ladder) {
     const m = policy.models[r.model];
     const isStay = curModel !== null && r.model === curModel; // same model: stay (an effort change keeps the cache)
-    const cached = isStay ? Math.min(cache[r.model]?.cached_prefix_tokens ?? 0, req.prefix_tokens) : 0;
+    // stay: the cached prefix; switch: the whole prefix uncached, EXCEPT the part the new model itself saw within its
+    // TTL (reusable_prefix_tokens), measured on returns to an earlier model.
+    const cached = isStay
+      ? Math.min(cache[r.model]?.cached_prefix_tokens ?? 0, req.prefix_tokens)
+      : Math.min(cache[r.model]?.reusable_prefix_tokens ?? 0, req.prefix_tokens);
     const uncached = req.prefix_tokens - cached + req.new_tokens;
     const now = cost(m.list_price, uncached, cached, expectedOut);
     const prompt = req.prefix_tokens + req.new_tokens;
