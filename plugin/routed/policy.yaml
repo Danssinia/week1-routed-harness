@@ -11,7 +11,8 @@ version: 1.0.0
 # R-ALLOW: the only models the router may send a request to.
 models:
   A:
-    id: nvidia/nemotron-3-ultra-550b-a55b
+    provider: nvidia              # Pi provider id (built-in NVIDIA NIM provider, reads NVIDIA_API_KEY)
+    id: nvidia/nemotron-3-ultra-550b-a55b   # Pi model id (`pi --list-models nemotron`)
     role: strongest
     # USD per 1M tokens. NVIDIA publishes no price for its own free endpoint, so these list prices are
     # BORROWED from the Fireworks listing of the same model on OpenRouter.
@@ -23,7 +24,8 @@ models:
     min_interval_s: 6            # pacing; observed: 10 requests at 6 s gaps, no 429 (SETUP_NOTES.md, NVIDIA load test)
     tpm_limit: null              # not published
   M:
-    id: google/gemini-3.5-flash-lite
+    provider: google              # reads GEMINI_API_KEY
+    id: gemini-3.5-flash-lite
     role: middle
     list_price: { input: 0.30, cached_input: 0.03, output: 2.50 }
     list_price_source: "Google AI Studio pricing page, paid tier, https://aistudio.google.com/docs/pricing (read 2026-12-10); input/output also in SOURCES.md (Vertex AI pricing)"
@@ -33,6 +35,7 @@ models:
     min_interval_s: 4            # 15 RPM free tier (SETUP_NOTES.md, AI Studio rate-limit page) -> >= 4 s between calls
     tpm_limit: 250000            # free tier input tokens/min; cached tokens count 1:1 (Gemini rate-limits docs)
   B:
+    provider: nvidia
     id: nvidia/nemotron-3.5-lightning-30b-a3b
     role: cheapest
     list_price: { input: 0.05, cached_input: 0.01, output: 0.20 }

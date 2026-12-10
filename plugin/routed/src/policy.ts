@@ -9,7 +9,9 @@ export type Price = { input: number; cached_input: number; output: number };
 export type ModelKey = string; // "A" | "M" | "B" in the shipped policy
 export type ModelSpec = {
   key: ModelKey;
-  id: string; // provider/model-id as Pi knows it
+  provider: string; // Pi provider id, e.g. "nvidia", "google"
+  id: string; // Pi model id within that provider
+  ref: string; // "provider/id", used in decisions and traces
   role: string;
   list_price: Price;
   list_price_source: string;
@@ -84,6 +86,17 @@ export function loadYamlModule(): { parse: (s: string) => unknown } {
   throw new Error(`policy: cannot load the 'yaml' package from Pi's install (${errors.join("; ")})`);
 }
 
+/** Version of the Pi package this process runs (recorded in every trace), or null if not found. */
+export function piVersion(): string | null {
+  for (const dir of piPackageDirs()) {
+    try {
+      const j = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+      if (j.name === PI_PACKAGE) return String(j.version);
+    } catch { /* try next */ }
+  }
+  return null;
+}
+
 export function defaultPolicyPath(): string {
   if (process.env.ROUTER_POLICY) return process.env.ROUTER_POLICY;
   return join(dirname(new URL(import.meta.url).pathname), "..", "policy.yaml");
@@ -130,11 +143,13 @@ export function validatePolicy(raw: unknown): Policy {
   const models: Record<string, ModelSpec> = {};
   for (const [key, mv] of Object.entries(obj(r.models, "models"))) {
     const m = obj(mv, `models.${key}`);
+    const provider = str(m.provider, `models.${key}.provider`);
     const id = str(m.id, `models.${key}.id`);
-    if (!id.includes("/")) fail(`models.${key}.id must be provider/model, got ${id}`);
     models[key] = {
       key,
+      provider,
       id,
+      ref: `${provider}/${id}`,
       role: str(m.role, `models.${key}.role`),
       list_price: price(m.list_price, `models.${key}.list_price`),
       list_price_source: str(m.list_price_source, `models.${key}.list_price_source`),
@@ -236,8 +251,8 @@ export function rungAt(policy: Policy, i: number): Rung {
 export function modelOfRung(policy: Policy, rung: string): ModelSpec {
   return policy.models[policy.ladder[rungIndex(policy, rung)].model];
 }
-/** R-ALLOW: the rung for a provider/model id + effort, or undefined if the model is not allowed. */
-export function findRung(policy: Policy, modelId: string, effort?: string): Rung | undefined {
-  const rungs = policy.ladder.filter((r) => policy.models[r.model].id === modelId);
+/** R-ALLOW: the rung for a model ref ("provider/id") + effort, or undefined if the model is not allowed. */
+export function findRung(policy: Policy, ref: string, effort?: string): Rung | undefined {
+  const rungs = policy.ladder.filter((r) => policy.models[r.model].ref === ref);
   return rungs.find((r) => r.effort === effort) ?? rungs[0];
 }

@@ -43,7 +43,7 @@ export function applyGuards(ctx: DecisionContext, proposed: Decision): { decisio
   let allowed = true;
   try {
     rungIndex(p, d.rung);
-    allowed = Object.values(p.models).some((m) => m.id === d.model);
+    allowed = Object.values(p.models).some((m) => m.ref === d.model);
   } catch {
     allowed = false;
   }

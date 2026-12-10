@@ -20,7 +20,7 @@ export function summarize(ctx: DecisionContext) {
       const e = ctx.estimates[r.rung];
       return {
         rung: r.rung,
-        model: m.id,
+        model: m.ref,
         role: m.role,
         effort: r.effort,
         effort_applies: m.effort_applies,

@@ -6,7 +6,7 @@ import type { Decision, DecisionContext, Engine } from "../types.ts";
 
 export function decisionFor(policy: Policy, rung: string, rule: string, reason: string, confidence = 1): Decision {
   const r = rungAt(policy, rungIndex(policy, rung));
-  return { rung: r.rung, model: modelOfRung(policy, r.rung).id, effort: r.effort, confidence, reason, rule };
+  return { rung: r.rung, model: modelOfRung(policy, r.rung).ref, effort: r.effort, confidence, reason, rule };
 }
 
 export const rulesEngine: Engine = {
