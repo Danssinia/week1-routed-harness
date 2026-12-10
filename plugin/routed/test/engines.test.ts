@@ -65,7 +65,7 @@ test("llm: valid answer is used, confidence clamped, step-up tagged with the fir
 });
 test("llm: an unsignalled move is tagged R-LLM (no exemptions)", async () => {
   const e = makeLlmEngine({ fetch: reply('{"rung":"A","confidence":0.4,"reason":"hunch"}'), env });
-  assert.equal((await e.decide(ctx())).rule, "R-LLM");
+  assert.equal((await e.decide(ctx({ call_index: 10 }))).rule, "R-LLM"); // every 10th call is a decision point
 });
 test("llm: sends model, JSON mode and only the structured summary (never the conversation)", async () => {
   let sent: any;
@@ -73,7 +73,7 @@ test("llm: sends model, JSON mode and only the structured summary (never the con
     sent = { url, body: JSON.parse(init.body), auth: init.headers.authorization };
     return reply('{"rung":"B","confidence":0.9,"reason":"fine"}')(url, init);
   };
-  const c = ctx();
+  const c = ctx({ call_index: 10 });
   await makeLlmEngine({ fetch: f, env }).decide(c);
   assert.equal(sent.url, policy.engines.llm.endpoint);
   assert.equal(sent.body.model, "openai/gpt-oss-20b");
@@ -102,7 +102,7 @@ for (const [name, f, re] of fallbacks)
 test("llm: missing key -> fallback, no request made", async () => {
   let called = false;
   const e = makeLlmEngine({ fetch: async () => { called = true; throw new Error("x"); }, env: {} });
-  await e.decide(ctx());
+  await e.decide(ctx({ call_index: 10 }));
   assert.equal(called, false);
   assert.match(e.lastFallback ?? "", /GROQ_API_KEY not set/);
 });
@@ -112,4 +112,56 @@ test("engines are swapped by ROUTER_ENGINE alone", () => {
   assert.equal(makeEngine("llm").name, "llm");
   assert.equal(makeEngine("groq").name, "llm"); // alias
   assert.throws(() => makeEngine("magic"), /ROUTER_ENGINE/);
+});
+
+// ---- Groq budget (Phase 2b): decision points, fallback model, recorded actual engine + usage ----
+import { isDecisionPoint } from "../src/engines/llm.ts";
+const okBody = (model: string) => ({ choices: [{ message: { content: '{"rung":"A","confidence":0.8,"reason":"stuck"}' } }], usage: { prompt_tokens: 745, completion_tokens: 70, total_tokens: 815 }, model });
+
+test("decision points: signals near a threshold, a firing rule, or every 10th call; otherwise rules hold without a request", async () => {
+  assert.equal(isDecisionPoint(ctx()).yes, false); // call 5, quiet
+  assert.equal(isDecisionPoint(ctx({ call_index: 10 })).yes, true);
+  assert.equal(isDecisionPoint(ctx({ signals: sig({ failures_after_edit: 1 }) })).yes, true); // within 1 of 2
+  assert.equal(isDecisionPoint(ctx({ signals: sig({ turns_without_progress: 7 }) })).yes, true);
+  assert.equal(isDecisionPoint(ctx({ current_rung: "A", signals: sig({ good_turns_in_row: 3 }) })).yes, true);
+  assert.equal(isDecisionPoint(ctx({ current_rung: "B", signals: sig({ good_turns_in_row: 9 }) })).yes, false); // already at the start rung
+  let calls = 0;
+  const e = makeLlmEngine({ fetch: async () => { calls++; throw new Error("no"); }, env });
+  const d = await e.decide(ctx());
+  assert.equal(calls, 0);
+  assert.equal(e.lastActual, "rules (not a decision point)");
+  assert.equal(d.rule, "R-HOLD");
+  const every = { ...policy, engines: { llm: { ...policy.engines.llm, consult: "every_call" as const } } };
+  assert.equal(isDecisionPoint(ctx({ policy: every })).yes, true);
+});
+test("429 on gpt-oss-20b -> gpt-oss-120b answers; trace says which model decided and its tokens", async () => {
+  const seen: string[] = [];
+  const f: FetchLike = async (_u, init) => {
+    const m = JSON.parse(init.body).model;
+    seen.push(m);
+    if (m === "openai/gpt-oss-20b") return { ok: false, status: 429, json: async () => ({}), text: async () => "" };
+    return { ok: true, status: 200, json: async () => okBody(m), text: async () => "" };
+  };
+  const e = makeLlmEngine({ fetch: f, env });
+  const d = await e.decide(ctx({ signals: sig({ turns_without_progress: 8 }) }));
+  assert.deepEqual(seen, ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]);
+  assert.equal(e.lastActual, "llm:openai/gpt-oss-120b");
+  assert.equal(d.rung, "A");
+  assert.deepEqual(e.lastUsage.map((u) => [u.model, u.status, u.total_tokens]), [["openai/gpt-oss-20b", 429, null], ["openai/gpt-oss-120b", 200, 815]]);
+});
+test("429 on both Groq models -> rules engine, recorded as a fallback", async () => {
+  const e = makeLlmEngine({ fetch: async () => ({ ok: false, status: 429, json: async () => ({}), text: async () => "" }), env });
+  const d = await e.decide(ctx({ signals: sig({ turns_without_progress: 8 }) }));
+  assert.match(e.lastActual, /^rules \(fallback: HTTP 429/);
+  assert.equal(d.rule, "R-UP-STALL");
+});
+test("decide() records engine_actual and engine_usage for every engine", async () => {
+  const { decide } = await import("../src/router.ts");
+  const e = makeLlmEngine({ fetch: async (_u, init) => ({ ok: true, status: 200, json: async () => okBody(JSON.parse(init.body).model), text: async () => "" }), env });
+  const d = await decide(ctx({ signals: sig({ turns_without_progress: 8 }) }), e);
+  assert.equal(d.engine_actual, "llm:openai/gpt-oss-20b");
+  assert.equal(d.engine_usage?.[0].total_tokens, 815);
+  const r = await decide(ctx(), rulesEngine);
+  assert.equal(r.engine_actual, "rules");
+  assert.equal(r.engine_usage, null);
 });

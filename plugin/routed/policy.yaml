@@ -6,7 +6,7 @@
 #   - SOURCED figures (prices, provider limits): each carries a `source` saying where it comes from.
 #   - POLICY SETTINGS (thresholds, ceilings, horizons): choices we make; they are marked `setting`.
 #     They are not measurements; KNOWN_GAPS.md lists which ones still need data behind them.
-version: 1.1.0
+version: 1.3.0
 
 # R-ALLOW: the only models the router may send a request to.
 models:
@@ -24,6 +24,7 @@ models:
     min_interval_s: 6            # pacing; observed: 10 requests at 6 s gaps, no 429 (SETUP_NOTES.md, NVIDIA load test)
     tpm_limit: null              # not published
     rejects_foreign_tool_history: false
+    cache_block_tokens: 4384     # measured: every cached count on Ultra is a multiple of 4,384 (traces/tuning, 59 calls; DESIGN.md FINDINGS)
   M:
     provider: google              # reads GEMINI_API_KEY
     id: gemini-3.5-flash-lite
@@ -38,6 +39,7 @@ models:
     # R-COMPAT: Gemini 3.5 answers HTTP 400 "Function call is missing a thought_signature" when the history holds
     # tool calls made by another model (Pi strips foreign signatures). Observed: runs/tuning/Best-20261210-114033, call 22.
     rejects_foreign_tool_history: true
+    cache_block_tokens: null     # not block-aligned in our data (1,994 / 2,017 / 3,975 / 3,984 cached; interim/OBSERVATIONS.md): exact count used
   B:
     provider: nvidia
     id: nvidia/nemotron-3.5-lightning-30b-a3b
@@ -50,6 +52,7 @@ models:
     min_interval_s: 4            # observed: 15 requests at 4 s gaps, no 429 (SETUP_NOTES.md, NVIDIA load test)
     tpm_limit: null
     rejects_foreign_tool_history: false
+    cache_block_tokens: 2112     # measured: every cached count on Lightning is a multiple of 2,112 (traces/tuning, 106 calls)
 
 # The ladder the router climbs and descends, cheapest first. A "rung" is a model plus a reasoning effort.
 # Effort only reaches the provider where effort_applies is true (Gemini).
@@ -116,6 +119,14 @@ engines:
   llm:
     provider: groq
     model: openai/gpt-oss-20b
+    fallback_model: openai/gpt-oss-120b   # separate Groq quota, used when the primary answers 429 (headers: 1,000 req/day, 8,000 tok/min each)
     endpoint: https://api.groq.com/openai/v1/chat/completions
     api_key_env: GROQ_API_KEY
     timeout_ms: 4000             # setting; on timeout or a bad answer the rules engine decides (fallback)
+    # Budget: ~815 Groq tokens per consultation (measured, traces/tuning/groq-budget-probe-20b.jsonl). Consulting on
+    # every call (~50/task) would need ~41K tokens/task, over the 200K/day free budget at 10 tasks. So the LLM is
+    # consulted only at decision points: the rules engine would move, a signal is within near_margin of firing, or
+    # every every_n_calls calls. Elsewhere the rules engine holds (trace: engine_actual "rules (not a decision point)").
+    consult: decision_points     # decision_points | every_call
+    near_margin: 1
+    every_n_calls: 10

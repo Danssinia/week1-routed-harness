@@ -36,7 +36,34 @@ export type Usage = { input: number; output: number; cacheRead: number; cacheWri
 export const promptTokens = (u: Usage) => (u.input ?? 0) + (u.cacheRead ?? 0) + (u.cacheWrite ?? 0);
 
 /** Split of the next request: what the providers have already seen (prefix) and what is new. */
-export function splitRequest(messages: readonly Msg[]): { prefix_tokens: number; new_tokens: number; basis: string } {
+export type RequestSplit = {
+  prefix_tokens: number; // as seen by the model that served the last response (last_model)
+  new_tokens: number;
+  basis: string;
+  last_model?: string | null; // provider/model of the last response
+  thinking_tokens_by_model?: Record<string, number>; // chars/4 of each model's own thinking blocks in the history
+};
+
+/** Thinking tokens per model (provider/model): Pi sends a model its OWN thinking back and drops other models'. */
+export function thinkingTokensByModel(messages: readonly Msg[]): Record<string, number> {
+  const chars: Record<string, number> = {};
+  for (const m of messages) {
+    if (m.role !== "assistant" || !Array.isArray(m.content) || !m.provider || !m.model) continue;
+    const k = `${m.provider}/${m.model}`;
+    for (const b of m.content as any[]) if (b?.type === "thinking") chars[k] = (chars[k] ?? 0) + String(b.thinking ?? "").length;
+  }
+  return Object.fromEntries(Object.entries(chars).map(([k, c]) => [k, Math.ceil(c / 4)]));
+}
+
+/** The prefix a given model will see: the last model's view minus its thinking, plus the target's own thinking.
+ *  Measured: tuning run Best-20261210-114717 call 32, B's view 29,512 - 4,614 thinking = 24,898 vs 24,911 reported. */
+export function prefixFor(req: RequestSplit, targetRef: string): number {
+  if (!req.last_model || targetRef === req.last_model || !req.thinking_tokens_by_model) return req.prefix_tokens;
+  const t = req.thinking_tokens_by_model;
+  return Math.max(0, req.prefix_tokens - (t[req.last_model] ?? 0) + (t[targetRef] ?? 0));
+}
+
+export function splitRequest(messages: readonly Msg[]): RequestSplit {
   let last = -1;
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];
@@ -47,10 +74,13 @@ export function splitRequest(messages: readonly Msg[]): { prefix_tokens: number;
   }
   if (last < 0) return { prefix_tokens: 0, new_tokens: estimateTokensOf(messages), basis: "no earlier response: whole request is new (chars/4)" };
   const u = messages[last].usage as Usage;
+  const lm = messages[last];
   return {
     prefix_tokens: promptTokens(u) + (u.output ?? 0),
     new_tokens: estimateTokensOf(messages.slice(last + 1)),
-    basis: "prefix = last response's reported prompt + output tokens; new = chars/4 of later messages",
+    basis: "prefix = last response's reported prompt + output tokens (adjusted per target for dropped thinking); new = chars/4 of later messages",
+    last_model: lm.provider && lm.model ? `${lm.provider}/${lm.model}` : null,
+    thinking_tokens_by_model: thinkingTokensByModel(messages.slice(0, last + 1)),
   };
 }
 
@@ -58,6 +88,11 @@ export function splitRequest(messages: readonly Msg[]): { prefix_tokens: number;
 export function expectedOutputTokens(messages: readonly Msg[]): number {
   const outs = messages.filter((m) => m.role === "assistant" && m.usage && m.stopReason !== "error").map((m) => m.usage!.output ?? 0);
   return outs.length ? Math.round(outs.reduce((a, b) => a + b, 0) / outs.length) : 0;
+}
+
+/** Providers cache whole blocks: round the cacheable prefix down to the model's block size (R-ECON). */
+export function blockFloor(tokens: number, block: number | null): number {
+  return block ? Math.floor(tokens / block) * block : tokens;
 }
 
 export function cost(price: Price, uncachedIn: number, cachedIn: number, out: number): number {
@@ -108,7 +143,8 @@ export class CacheTracker {
         cached_prefix_tokens: 0,
         reusable_prefix_tokens: e.last_prompt_tokens + e.last_output_tokens,
       };
-    return { model_key: modelKey, warm: true, why: `served the last call ${idle.toFixed(0)} s ago`, cached_prefix_tokens: e.last_prompt_tokens };
+    // The provider caches the last request's prompt AND its response (measured: tuning traces, 163/166 exact with blocks).
+    return { model_key: modelKey, warm: true, why: `served the last call ${idle.toFixed(0)} s ago`, cached_prefix_tokens: e.last_prompt_tokens + e.last_output_tokens };
   }
   all(nowMs: number): Record<string, CacheInfo> {
     const out: Record<string, CacheInfo> = {};
@@ -120,12 +156,12 @@ export class CacheTracker {
 // ---- Estimates -----------------------------------------------------------------------------------------------
 
 /** Cost of (H-1) further calls on a model with a warm cache, the prompt growing by new+output each call. */
-function warmTail(price: Price, startPrompt: number, newTok: number, out: number, calls: number): number {
+function warmTail(price: Price, startPrompt: number, newTok: number, out: number, calls: number, block: number | null = null): number {
   let total = 0;
   let prompt = startPrompt;
   for (let k = 0; k < calls; k++) {
-    const cached = prompt; // everything sent before is cached
-    total += cost(price, newTok + out, cached, out);
+    const cached = blockFloor(prompt, block); // everything sent before is cached, in whole blocks
+    total += cost(price, prompt - cached + newTok + out, cached, out);
     prompt += newTok + out;
   }
   return total;
@@ -136,7 +172,7 @@ export function estimateAll(
   policy: Policy,
   current: string | null,
   cache: Record<string, CacheInfo>,
-  req: { prefix_tokens: number; new_tokens: number },
+  req: RequestSplit | { prefix_tokens: number; new_tokens: number },
   expectedOut: number,
 ): Record<string, Estimate> {
   const H = policy.economics.payback_horizon_calls;
@@ -147,17 +183,19 @@ export function estimateAll(
     const isStay = curModel !== null && r.model === curModel; // same model: stay (an effort change keeps the cache)
     // stay: the cached prefix; switch: the whole prefix uncached, EXCEPT the part the new model itself saw within its
     // TTL (reusable_prefix_tokens), measured on returns to an earlier model.
-    const cached = isStay
-      ? Math.min(cache[r.model]?.cached_prefix_tokens ?? 0, req.prefix_tokens)
-      : Math.min(cache[r.model]?.reusable_prefix_tokens ?? 0, req.prefix_tokens);
-    const uncached = req.prefix_tokens - cached + req.new_tokens;
+    const prefix = prefixFor(req as RequestSplit, m.ref);
+    const candidate = isStay
+      ? Math.min(cache[r.model]?.cached_prefix_tokens ?? 0, prefix)
+      : Math.min(cache[r.model]?.reusable_prefix_tokens ?? 0, prefix);
+    const cached = blockFloor(candidate, m.cache_block_tokens);
+    const uncached = prefix - cached + req.new_tokens;
     const now = cost(m.list_price, uncached, cached, expectedOut);
-    const prompt = req.prefix_tokens + req.new_tokens;
-    const tail = warmTail(m.list_price, prompt + expectedOut, req.new_tokens, expectedOut, H - 1);
+    const prompt = prefix + req.new_tokens;
+    const tail = warmTail(m.list_price, prompt + expectedOut, req.new_tokens, expectedOut, H - 1, m.cache_block_tokens);
     out[r.rung] = {
       rung: r.rung,
       model_key: r.model,
-      prefix_tokens: req.prefix_tokens,
+      prefix_tokens: prefix,
       new_tokens: req.new_tokens,
       cached_tokens: cached,
       expected_output_tokens: expectedOut,

@@ -1,0 +1,134 @@
+# TUNING ONLY (Phase 2b): copy of ../policy.yaml with start_rung M-low, to show effort routing on Gemini (M-low <-> M-high).
+# Never used for held-out runs: scripts/run_config.sh accepts POLICY_FILE only with RUNS_ROOT=runs/tuning.
+# Routing policy for the Pi routing plugin (plugin/routed/).
+# Plain-language explanation of every rule: POLICY.md (repo root). Each rule there carries an id (R-...)
+# that also appears in the code that enforces it; test/policy-coverage.test.ts checks both directions.
+#
+# Figures here are of two kinds:
+#   - SOURCED figures (prices, provider limits): each carries a `source` saying where it comes from.
+#   - POLICY SETTINGS (thresholds, ceilings, horizons): choices we make; they are marked `setting`.
+#     They are not measurements; KNOWN_GAPS.md lists which ones still need data behind them.
+version: 1.3.0-tuning-start-flash-lite
+
+# R-ALLOW: the only models the router may send a request to.
+models:
+  A:
+    provider: nvidia              # Pi provider id (built-in NVIDIA NIM provider, reads NVIDIA_API_KEY)
+    id: nvidia/nemotron-3-ultra-550b-a55b   # Pi model id (`pi --list-models nemotron`)
+    role: strongest
+    # USD per 1M tokens. NVIDIA publishes no price for its own free endpoint, so these list prices are
+    # BORROWED from the Fireworks listing of the same model on OpenRouter.
+    list_price: { input: 0.60, cached_input: 0.12, output: 2.40 }
+    list_price_source: "BORROWED from Fireworks via OpenRouter endpoints API; traces/experiments/nvidia-load/openrouter-prices-2026-12-10.txt (fetched 2026-12-10)"
+    paid_price: { input: 0, cached_input: 0, output: 0 }   # NVIDIA build free trial
+    effort_applies: false        # Pi 1.7.0 sends no reasoning-effort field to NVIDIA (KNOWN_GAPS.md)
+    cache_ttl_s: 300             # setting: assumed; see KNOWN_GAPS.md (no NVIDIA cache hit observed yet)
+    min_interval_s: 6            # pacing; observed: 10 requests at 6 s gaps, no 429 (SETUP_NOTES.md, NVIDIA load test)
+    tpm_limit: null              # not published
+    rejects_foreign_tool_history: false
+    cache_block_tokens: 4384     # measured: every cached count on Ultra is a multiple of 4,384 (traces/tuning, 59 calls; DESIGN.md FINDINGS)
+  M:
+    provider: google              # reads GEMINI_API_KEY
+    id: gemini-3.5-flash-lite
+    role: middle
+    list_price: { input: 0.30, cached_input: 0.03, output: 2.50 }
+    list_price_source: "Google AI Studio pricing page, paid tier, https://aistudio.google.com/docs/pricing (read 2026-12-10); input/output also in SOURCES.md (Vertex AI pricing)"
+    paid_price: { input: 0, cached_input: 0, output: 0 }   # AI Studio free tier
+    effort_applies: true
+    cache_ttl_s: 300             # setting: assumed; observed hits at 20-25 s gaps, a miss after 13.4 min (interim/OBSERVATIONS.md)
+    min_interval_s: 4            # 15 RPM free tier (SETUP_NOTES.md, AI Studio rate-limit page) -> >= 4 s between calls
+    tpm_limit: 250000            # free tier input tokens/min; cached tokens count 1:1 (Gemini rate-limits docs)
+    # R-COMPAT: Gemini 3.5 answers HTTP 400 "Function call is missing a thought_signature" when the history holds
+    # tool calls made by another model (Pi strips foreign signatures). Observed: runs/tuning/Best-20261210-114033, call 22.
+    rejects_foreign_tool_history: true
+    cache_block_tokens: null     # not block-aligned in our data (1,994 / 2,017 / 3,975 / 3,984 cached; interim/OBSERVATIONS.md): exact count used
+  B:
+    provider: nvidia
+    id: nvidia/nemotron-3.5-lightning-30b-a3b
+    role: cheapest
+    list_price: { input: 0.05, cached_input: 0.01, output: 0.20 }
+    list_price_source: "BORROWED from Fireworks via OpenRouter endpoints API (OpenRouter id nvidia/nemotron-3.5-lightning); traces/experiments/nvidia-load/openrouter-prices-2026-12-10.txt"
+    paid_price: { input: 0, cached_input: 0, output: 0 }
+    effort_applies: false
+    cache_ttl_s: 300             # setting: assumed (as for A)
+    min_interval_s: 4            # observed: 15 requests at 4 s gaps, no 429 (SETUP_NOTES.md, NVIDIA load test)
+    tpm_limit: null
+    rejects_foreign_tool_history: false
+    cache_block_tokens: 2112     # measured: every cached count on Lightning is a multiple of 2,112 (traces/tuning, 106 calls)
+
+# The ladder the router climbs and descends, cheapest first. A "rung" is a model plus a reasoning effort.
+# Effort only reaches the provider where effort_applies is true (Gemini).
+ladder:
+  - { rung: B,      model: B, effort: medium }
+  - { rung: M-low,  model: M, effort: low }
+  - { rung: M-high, model: M, effort: high }
+  - { rung: A,      model: A, effort: high }
+
+# Tier names used by floors -> the lowest rung that satisfies the tier.
+tiers: { cheap: B, middle: M-low, strong: A }
+
+# R-START: where every task begins.
+start_rung: M-low                # TUNING ONLY: start on Flash-Lite to exercise effort routing on Gemini
+
+# R-CEIL: list-price estimate per task (USD). Once reached, the router drops to the cheapest rung.
+# A floor still wins over the ceiling (the trace says so).
+cost_ceiling_usd_per_task: 0.50  # setting
+
+# R-LAT: if the last `slow_calls_in_a_row` calls on the current model each took longer than target_s,
+# step down one rung.
+latency:
+  target_s: 60                   # setting; observed per-call latencies: NVIDIA 2.5-14.9 s, Gemini up to minutes under 503s
+  slow_calls_in_a_row: 3         # setting
+
+# R-FLOOR: minimum tier for sensitive paths. Applied AFTER the engine, in code. Sticky for the rest of the task.
+floors:
+  - name: sensitive-paths
+    paths: ["payments/", "auth/"]
+    min_tier: strong
+    sticky: true
+
+# Step up one rung when a run signal fires (counted since the last rung change).
+step_up:
+  failed_after_edit: { consecutive: 2 }   # R-UP-FAIL: 2 failed commands/tests in a row after an edit
+  same_file_edits: { count: 3 }           # R-UP-EDITS: the same file edited 3+ times
+  no_progress: { turns: 8 }               # R-UP-STALL: 8 turns with no successful edit and no command turning green
+
+# R-DOWN: after K good turns above the start rung, step down one rung, but only if the current model's
+# cache is cold or the switch pays (economics below).
+step_down:
+  good_turns: 4                  # setting
+
+no_switch:
+  during_tool_run: true          # R-NS-TOOL: never switch while a tool is executing
+  on_retry: true                 # R-NS-RETRY: a retried request stays on the model that failed (429s logged, not blamed)
+  warm_cache_unless_pays: true   # R-NS-WARM: do not leave a warm cache unless the switch pays
+  exempt_from_warm_cache: [floor, step_up, cost_ceiling, latency]
+  min_calls_between_switches: 2  # R-NS-GAP: setting; floors are exempt
+
+# Switch economics (Stage 3). "Pays" = switch cost now + (H-1) warm calls on the new model
+#                                     < stay cost now + (H-1) warm calls on the current model.
+economics:
+  payback_horizon_calls: 5       # setting (H)
+
+# R-SUB: level-2 routing. A sub-task gets a fresh context and a written spec, on this rung.
+subtasks:
+  rung: B
+  tools: [read, bash, grep, find, ls]
+  timeout_s: 600                 # setting
+
+# Engine settings. WHICH engine runs is not policy: it is the env value ROUTER_ENGINE=rules|llm.
+engines:
+  llm:
+    provider: groq
+    model: openai/gpt-oss-20b
+    fallback_model: openai/gpt-oss-120b   # separate Groq quota, used when the primary answers 429 (headers: 1,000 req/day, 8,000 tok/min each)
+    endpoint: https://api.groq.com/openai/v1/chat/completions
+    api_key_env: GROQ_API_KEY
+    timeout_ms: 4000             # setting; on timeout or a bad answer the rules engine decides (fallback)
+    # Budget: ~815 Groq tokens per consultation (measured, traces/tuning/groq-budget-probe-20b.jsonl). Consulting on
+    # every call (~50/task) would need ~41K tokens/task, over the 200K/day free budget at 10 tasks. So the LLM is
+    # consulted only at decision points: the rules engine would move, a signal is within near_margin of firing, or
+    # every every_n_calls calls. Elsewhere the rules engine holds (trace: engine_actual "rules (not a decision point)").
+    consult: decision_points     # decision_points | every_call
+    near_margin: 1
+    every_n_calls: 10

@@ -91,6 +91,8 @@ export type FinalDecision = Decision & {
   engine: string;
   engine_output: Decision;
   engine_fallback: string | null; // why the LLM engine fell back, if it did
+  engine_actual: string; // who actually decided: "rules", "llm:<model>", "rules (not a decision point)", "rules (fallback: ...)", "none (...)"
+  engine_usage: { model: string; status: number | null; prompt_tokens: number | null; completion_tokens: number | null; total_tokens: number | null; ms: number }[] | null;
   engine_latency_ms: number;
   guards: GuardStep[];
   floor_applied: string | null;

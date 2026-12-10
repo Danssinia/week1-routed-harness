@@ -21,6 +21,7 @@ export type ModelSpec = {
   min_interval_s: number;
   tpm_limit: number | null;
   rejects_foreign_tool_history: boolean; // R-COMPAT
+  cache_block_tokens: number | null; // R-ECON: providers cache whole blocks of this many tokens (null: not block-aligned)
 };
 export type Rung = { rung: string; model: ModelKey; effort: string };
 export type Floor = { name: string; paths: string[]; min_tier: string; sticky: boolean };
@@ -48,7 +49,19 @@ export type Policy = {
   };
   economics: { payback_horizon_calls: number };
   subtasks: { rung: string; tools: string[]; timeout_s: number };
-  engines: { llm: { provider: string; model: string; endpoint: string; api_key_env: string; timeout_ms: number } };
+  engines: {
+    llm: {
+      provider: string;
+      model: string;
+      fallback_model: string | null;
+      endpoint: string;
+      api_key_env: string;
+      timeout_ms: number;
+      consult: "decision_points" | "every_call";
+      near_margin: number;
+      every_n_calls: number;
+    };
+  };
   source_path?: string;
 };
 
@@ -139,7 +152,7 @@ function price(v: unknown, where: string): Price {
 export function validatePolicy(raw: unknown): Policy {
   const r = obj(raw, "document");
   const version = str(r.version, "version");
-  if (!/^\d+\.\d+\.\d+$/.test(version)) fail(`version must look like 1.2.3, got ${version}`);
+  if (!/^\d+\.\d+\.\d+(-[A-Za-z0-9.-]+)?$/.test(version)) fail(`version must look like 1.2.3 (optionally 1.2.3-tag), got ${version}`);
 
   const models: Record<string, ModelSpec> = {};
   for (const [key, mv] of Object.entries(obj(r.models, "models"))) {
@@ -160,6 +173,7 @@ export function validatePolicy(raw: unknown): Policy {
       min_interval_s: num(m.min_interval_s, `models.${key}.min_interval_s`),
       tpm_limit: m.tpm_limit === null || m.tpm_limit === undefined ? null : num(m.tpm_limit, `models.${key}.tpm_limit`, 1),
       rejects_foreign_tool_history: bool(m.rejects_foreign_tool_history, `models.${key}.rejects_foreign_tool_history`),
+      cache_block_tokens: m.cache_block_tokens === null || m.cache_block_tokens === undefined ? null : num(m.cache_block_tokens, `models.${key}.cache_block_tokens`, 1),
     };
   }
   if (Object.keys(models).length === 0) fail("models is empty");
@@ -235,6 +249,10 @@ export function validatePolicy(raw: unknown): Policy {
         endpoint: str(llm.endpoint, "engines.llm.endpoint"),
         api_key_env: str(llm.api_key_env, "engines.llm.api_key_env"),
         timeout_ms: num(llm.timeout_ms, "engines.llm.timeout_ms", 1),
+        fallback_model: llm.fallback_model == null ? null : str(llm.fallback_model, "engines.llm.fallback_model"),
+        consult: llm.consult === "every_call" || llm.consult === "decision_points" ? llm.consult : fail(`engines.llm.consult must be decision_points or every_call`),
+        near_margin: num(llm.near_margin, "engines.llm.near_margin"),
+        every_n_calls: num(llm.every_n_calls, "engines.llm.every_n_calls", 1),
       },
     },
   };

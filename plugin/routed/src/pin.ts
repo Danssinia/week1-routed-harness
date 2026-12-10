@@ -22,6 +22,8 @@ export function pinnedDecision(ctx: DecisionContext, rung: string): FinalDecisio
     engine: "none",
     engine_output: d,
     engine_fallback: null,
+    engine_actual: "none (routing off)",
+    engine_usage: null,
     engine_latency_ms: 0,
     guards: would.step ? [{ ...would.step, why: `NOT applied (routing off): ${would.step.why}` }] : [],
     floor_applied: null,

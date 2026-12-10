@@ -1,0 +1,1 @@
+{"model":"openai/gpt-oss-120b","status":200,"usage":{"total":125},"rate_limit_headers":{"x-ratelimit-limit-requests":"1000","x-ratelimit-limit-tokens":"8000","x-ratelimit-remaining-requests":"999","x-ratelimit-remaining-tokens":"7833","x-ratelimit-reset-requests":"1m26.4s","x-ratelimit-reset-tokens":"1.252s"}}

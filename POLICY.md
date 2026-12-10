@@ -1,4 +1,4 @@
-# Routing policy (version 1.1.0)
+# Routing policy (version 1.3.0)
 
 This page explains, in plain words, how the routing plugin decides which AI model answers each step of a coding task.
 The settings live in [`plugin/routed/policy.yaml`](plugin/routed/policy.yaml). Every rule below has an id such as
@@ -98,6 +98,14 @@ the cache state, and the list prices:
   Exception, measured on 2026-12-10: when the router goes *back* to a model that served this conversation within its
   cache lifetime, that model's own earlier part of the conversation is still cached, so it counts at the cached price.
 
+Three refinements, all measured on the 2026-12-10 tuning runs (171 calls):
+- providers cache whole **blocks**: Lightning 2,112 tokens, Ultra 4,384; the cached part is rounded down to whole blocks
+  (Flash-Lite showed no fixed block, so its exact count is used);
+- what is cached is the last request **and its answer**;
+- each model sees its **own** earlier thinking but not other models', so the conversation is a different size for
+  each model.
+With these, the median estimate error went from -20% to -0.2%.
+
 A switch "pays" when the switch cost now plus the next 4 calls on the new model (cache warm by then) is less than
 staying for the same 5 calls. After the call, the router logs what the provider actually reported and how far off
 the estimate was.
@@ -123,7 +131,11 @@ Two interchangeable "engines" suggest the next model:
 
 - **Rules engine** (default): applies `R-START`, the step-up rules, `R-LAT`, `R-DOWN` and `R-HOLD`, with no AI involved.
 - **AI engine**: a small, fast model (Groq `openai/gpt-oss-20b`) reads a short summary of the task's state (the
-  signals, cache state, estimates and prices, never the conversation itself) and suggests a rung. If it steps up while a
+  signals, cache state, estimates and prices, never the conversation itself) and suggests a rung. To stay inside
+  Groq's free daily budget it is asked only at **decision points**: when a rule would move the model, when a signal is
+  one step from its threshold, or every 10th call. Otherwise the rules engine holds. If `gpt-oss-20b` is rate-limited,
+  `gpt-oss-120b` (separate free quota) is asked once, then the rules engine. The trace records which engine and
+  model actually decided. If it steps up while a
   step-up signal is firing, the move counts as a step-up. A suggestion that matches no rule is tagged **`R-LLM`** and
   gets no exemption. **`R-ENGINE-FALLBACK`:** if it does not answer within 4 seconds, or answers with something
   unusable, the rules engine decides instead.

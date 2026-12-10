@@ -4,7 +4,7 @@ export type DecisionRecord = {
   call_index: number;
   reason_kind?: string;
   from_rung?: string | null;
-  decision?: { rung: string; model: string; effort: string; effort_applied?: boolean; rule: string; reason: string; confidence: number; engine: string; engine_fallback?: string | null; floor_applied?: string | null; switched?: boolean; guards?: { rule: string; from: string; to: string; why: string }[] };
+  decision?: { rung: string; model: string; effort: string; effort_applied?: boolean; rule: string; reason: string; confidence: number; engine: string; engine_actual?: string; engine_fallback?: string | null; floor_applied?: string | null; switched?: boolean; guards?: { rule: string; from: string; to: string; why: string }[] };
   engine_output?: { rung: string; rule: string; reason: string } | null;
   stop_reason?: string | null;
   cache?: Record<string, { warm: boolean; why: string }>;
@@ -31,7 +31,8 @@ export function explainOne(r: DecisionRecord): string {
   // "Why" is the engine's own answer; hard rules that changed it are listed after it.
   const eo = r.engine_output ?? { reason: d.reason, rule: d.rule, rung: d.rung };
   const fb = d.engine_fallback ? `, fell back to rules: ${d.engine_fallback}` : "";
-  parts.push(`Why: the ${d.engine} engine said ${eo.rung}: ${eo.reason} [rule ${eo.rule}${fb}].`);
+  const who = d.engine_actual && d.engine_actual !== d.engine ? ` (decided by ${d.engine_actual})` : "";
+  parts.push(`Why: the ${d.engine} engine${who} said ${eo.rung}: ${eo.reason} [rule ${eo.rule}${fb}].`);
   for (const g of d.guards ?? []) if (g.rule !== "R-FLOOR") parts.push(`A hard rule changed the answer from ${g.from} to ${g.to}: ${g.why} [${g.rule}].`);
   if (d.floor_applied) parts.push(`A floor raised it: ${d.guards?.find((g) => g.rule === "R-FLOOR")?.why ?? d.floor_applied}.`);
   if (r.stay_estimate && r.switch_estimate && r.stay_estimate.rung !== r.switch_estimate.rung)

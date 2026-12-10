@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { defaultPolicyPath, findRung, loadPolicy, loadYamlModule, modelOfRung, rungIndex, validatePolicy } from "../src/policy.ts";
 
@@ -80,4 +80,13 @@ test("findRung / rungIndex (R-ALLOW lookups)", () => {
   assert.equal(findRung(p, "google/gemini-3.5-flash-lite", "high")?.rung, "M-high");
   assert.equal(findRung(p, "openai/gpt-5"), undefined);
   assert.throws(() => rungIndex(p, "nope"));
+});
+
+test("tuning policy (start on Flash-Lite) loads and differs from the main policy only in start rung and version", () => {
+  const main = loadPolicy();
+  const t = loadPolicy(join(dirname(defaultPolicyPath()), "policies", "tuning-start-flash-lite.yaml"));
+  assert.equal(t.start_rung, "M-low");
+  assert.match(t.version, /-tuning-start-flash-lite$/);
+  const strip = (p: any) => ({ ...p, start_rung: null, version: null, source_path: null });
+  assert.deepEqual(strip(t), strip(main));
 });

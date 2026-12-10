@@ -32,6 +32,7 @@ readonly DATASET="swe-rebench/swe-rebench-leaderboard@sha256:ebe7444e313a0d8db94
 readonly GEMINI_RPD=500         # gemini-3.5-flash-lite free tier (SETUP_NOTES.md)
 TASK_GAP_S="${TASK_GAP_S:-60}"
 RUNS_ROOT="${RUNS_ROOT:-runs}"   # e.g. runs/tuning; joined traces go to the mirror path under traces/
+POLICY_FILE="${POLICY_FILE:-}"  # tuning only: a policy file under plugin/routed/ (e.g. policies/tuning-start-flash-lite.yaml)
 ENGINE="${ROUTER_ENGINE:-rules}"
 
 case "$CONFIG" in
@@ -67,7 +68,7 @@ mkdir -p "$OUT"
 {
   echo "config=$CONFIG pin=${PIN:-none} engine=$ENGINE turn_cap=$TURN_CAP pi=$PI_VERSION harbor=$HARBOR_VERSION"
   echo "dataset=$DATASET"
-  echo "policy_sha256=$(sha256sum plugin/routed/policy.yaml | cut -d' ' -f1)"
+  echo "policy=${POLICY_FILE:-policy.yaml} policy_sha256=$(sha256sum "plugin/routed/${POLICY_FILE:-policy.yaml}" | cut -d' ' -f1)"
   echo "plugin_commit=$(git rev-parse HEAD)$(git diff --quiet -- plugin || echo '-dirty')"
   echo "started=$(date -u +%FT%TZ) tasks=${#IDS[@]}"
 } > "$OUT/RUN_INFO.txt"
@@ -76,6 +77,11 @@ cat "$OUT/RUN_INFO.txt"
 AE=(--ae 'NVIDIA_API_KEY=${NVIDIA_API_KEY}' --ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' --ae "ROUTER_ENGINE=$ENGINE")
 if [ "$ENGINE" != rules ]; then AE+=(--ae 'GROQ_API_KEY=${GROQ_API_KEY}'); fi
 if [ -n "$PIN" ]; then AE+=(--ae "ROUTER_PIN=$PIN"); fi
+if [ -n "$POLICY_FILE" ]; then
+  case "$RUNS_ROOT" in runs/tuning*) ;; *) echo "POLICY_FILE is for tuning runs only (RUNS_ROOT=runs/tuning...)" >&2; exit 2 ;; esac
+  [ -f "plugin/routed/$POLICY_FILE" ] || { echo "no such policy: plugin/routed/$POLICY_FILE" >&2; exit 2; }
+  AE+=(--ae "ROUTER_POLICY=/installed-agent/routed-plugin/$POLICY_FILE")
+fi
 
 i=0
 for id in "${IDS[@]}"; do

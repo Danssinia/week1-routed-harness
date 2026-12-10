@@ -71,7 +71,7 @@ export default function routedPlugin(pi: ExtensionAPI) {
     last_stop: null as string | null,
     last_error: null as string | null,
     receipts: 0,
-    payload: null as null | { model: string | null; signatures: number; thought_parts: number; bytes: number },
+    payload: null as null | { model: string | null; signatures: number; thought_parts: number; bytes: number; thinking_config: unknown },
   };
 
   const trace = (type: string, rec: Record<string, unknown>) => {
@@ -194,7 +194,11 @@ export default function routedPlugin(pi: ExtensionAPI) {
         }
         if (m?.reasoning_content || m?.reasoning) thoughts++;
       }
-      S.payload = { model: payload.model ?? null, signatures: sigs, thought_parts: thoughts, bytes: JSON.stringify(payload).length };
+      // thinking_config: the effort that actually reached the provider (Gemini generationConfig.thinkingConfig; OpenAI-style
+      // reasoning fields if any). Evidence for effort routing and for the NVIDIA gap (no field sent).
+      const gen = payload.generationConfig ?? payload.config ?? {};
+      const thinking = gen.thinkingConfig ?? payload.reasoning_effort ?? payload.reasoning ?? null;
+      S.payload = { model: payload.model ?? null, signatures: sigs, thought_parts: thoughts, bytes: JSON.stringify(payload).length, thinking_config: thinking };
     } catch {
       /* observation must never break a request */
     }
@@ -275,7 +279,7 @@ export default function routedPlugin(pi: ExtensionAPI) {
         // Requests outside the agent loop (e.g. a compaction summary) stay on the current model.
         const d = decisionFor(policy, S.rung ?? policy.start_rung, "R-HOLD", "direct request (outside the agent loop) stays on the current model");
         const f = applyFloors(policy, d, activeFloors(policy, dctx.floor_active, signals.sensitive_hits));
-        final = { ...f.decision, engine: "none", engine_output: d, engine_fallback: null, engine_latency_ms: 0, guards: f.step ? [f.step] : [], floor_applied: f.applied, switched: S.rung !== null && f.decision.rung !== S.rung, switch_kind: "none" };
+        final = { ...f.decision, engine: "none", engine_output: d, engine_fallback: null, engine_actual: "none (direct request)", engine_usage: null, engine_latency_ms: 0, guards: f.step ? [f.step] : [], floor_applied: f.applied, switched: S.rung !== null && f.decision.rung !== S.rung, switch_kind: "none" };
       } else {
         final = await decide(dctx, engine);
       }
@@ -329,6 +333,8 @@ export default function routedPlugin(pi: ExtensionAPI) {
           reason: final.reason,
           engine: final.engine,
           engine_fallback: final.engine_fallback,
+          engine_actual: final.engine_actual,
+          engine_usage: final.engine_usage,
           engine_latency_ms: final.engine_latency_ms,
           guards: final.guards,
           floor_applied: final.floor_applied,
