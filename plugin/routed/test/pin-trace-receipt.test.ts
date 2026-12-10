@@ -137,3 +137,18 @@ test("/route explanation mentions the move, the rule and a rate limit in plain w
   assert.match(s, /rule R-NS-RETRY/);
   assert.match(s, /not counted as a model failure/);
 });
+
+test("/route wording (tuning run 2): engine answer first, no duplicated guard text, unsent aborts, unused effort", () => {
+  const guarded = explainOne({
+    call_index: 48, from_rung: "A",
+    engine_output: { rung: "B", rule: "R-DOWN", reason: "LLM: cheaper rung" },
+    decision: { rung: "A", model: "m", effort: "high", effort_applied: false, rule: "R-NS-GAP", reason: "LLM: cheaper rung; only 0 call(s) since the last switch (minimum 2)", confidence: 0.9, engine: "llm", switched: false, guards: [{ rule: "R-NS-GAP", from: "B", to: "A", why: "only 0 call(s) since the last switch (minimum 2)" }] },
+    usage: { input: 1, cached: 2, output: 3 }, latency_s: 1, http_statuses: [200],
+  });
+  assert.equal(guarded.match(/only 0 call\(s\)/g)?.length, 1);
+  assert.match(guarded, /Why: the llm engine said B: LLM: cheaper rung \[rule R-DOWN\]/);
+  assert.match(guarded, /effort high \(not sent to this provider\)/);
+  const aborted = explainOne({ call_index: 51, from_rung: "A", decision: { rung: "B", model: "m", effort: "medium", rule: "R-DOWN", reason: "x", confidence: 1, engine: "llm", switched: true }, stop_reason: "aborted", error: "This operation was aborted", http_statuses: [], usage: { input: 0, cached: 0, output: 0 } });
+  assert.match(aborted, /aborted before it was sent/);
+  assert.doesNotMatch(aborted, /Provider reported/);
+});
