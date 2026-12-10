@@ -100,14 +100,21 @@ cache lifetime (5 minutes, an assumption we still need to measure; see `KNOWN_GA
   specification, runs on the cheapest rung **B**, and returns a summary. Floors apply here too: a sub-task
   that names `payments/` or `auth/` runs on A.
 
-## Engines
+## Engines, and which rules are hard limits
 
-Two interchangeable "engines" suggest the next model. The rules above are applied to whatever they suggest.
+Two interchangeable "engines" suggest the next model:
 
-- **Rules engine** (default): the step-up, step-down and latency rules above, with no AI involved.
-- **AI engine**: a small, fast model (Groq `openai/gpt-oss-20b`) reads a short summary of the task's state and suggests
-  a rung. **`R-ENGINE-FALLBACK`:** if it does not answer within 4 seconds, or answers with something
+- **Rules engine** (default): applies `R-START`, the step-up rules, `R-LAT`, `R-DOWN` and `R-HOLD`, with no AI involved.
+- **AI engine**: a small, fast model (Groq `openai/gpt-oss-20b`) reads a short summary of the task's state (the
+  signals, cache state, estimates and prices, never the conversation itself) and suggests a rung. If it steps up while a
+  step-up signal is firing, the move counts as a step-up. A suggestion that matches no rule is tagged **`R-LLM`** and
+  gets no exemption. **`R-ENGINE-FALLBACK`:** if it does not answer within 4 seconds, or answers with something
   unusable, the rules engine decides instead.
+
+Whatever the engine suggests then passes through the **hard limits, in this order**: `R-ALLOW`, `R-CEIL`,
+`R-NS-RETRY`, `R-NS-TOOL`, `R-NS-GAP`, `R-NS-WARM`, and last `R-FLOOR`. So a floor always wins, and a retry or a
+running tool holds the model for that one call even past the ceiling. Changing only the reasoning effort on the same
+model (M-low to M-high or back) does not count as leaving a warm cache: we measured at most one cache miss for that.
 
 Which engine runs is chosen by one setting outside this policy: `ROUTER_ENGINE=rules` or `ROUTER_ENGINE=llm`.
 
