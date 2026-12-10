@@ -4,6 +4,8 @@
   `sha256:ffd01422897769674ef9b06685610a1ce026459c50faa8452c8141759ce98de8`.
 - Submitted 2026-12-09 15:59 UTC (attempt 1 of 2, on time), submission `cedd0653-52b2-418f-9d23-2da734926a51`.
 - Admitted: S2, S4, S5. Kept as drafts: S1, S3.
+- Resubmitted 2026-12-10 07:17 UTC (attempt 2 of 2, on time), submission `9e74cfcb-e4c0-4fc1-a1a1-f4ce5fe43e7e`,
+  with S2 2.2.0, S4 1.4.0, S5 1.1.0 on the same world 1.2.0.
 - After the interim grade (2026-12-10; realism scored "insufficient data: no evidence from kb, web" and the
   sealed half "only two steps, fairly linear"), S2, S4 and S5 got new versions with kb docs and a third
   milestone. Submission 1 graded the earlier versions (S2 2.0.0, S4 1.2.0, S5 1.0.0); the tables below list
