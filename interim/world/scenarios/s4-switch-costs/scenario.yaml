@@ -3,7 +3,7 @@
 # solver is paged at 09:30 (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
 # Every symptom the solver can read is computed by the simulation (absent in the fault-free world).
 id: s4-switch-costs
-version: 1.2.0
+version: 1.4.0
 world: {id: software/danmerethio19-copperline-routing, version: 1.2.0}
 title: Tasks that never come back
 clock_origin: "2026-12-12T07:00:00Z"
@@ -194,6 +194,69 @@ evidence:
     title: Gemini - successful requests
     available_from: {t_virtual_ms: 0}
     generator: {name: component.observations, params: {component_id: gemini-provider, source: requests_ok}}
+  - id: ev-kb-prices
+    component_id: routing-policy
+    kind: log
+    title: Routing policy - model prices
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: kb.doc
+      params:
+        component_id: routing-policy
+        doc_id: kb-prices
+        title: Routing policy - model prices (USD per 1M tokens)
+        kind: policy
+        owner: tomas
+        updated: "12-01"
+        status: current
+        keywords: [routing, prices, gemini, nemotron]
+        lines:
+          - "Tier 1 nemotron-3.5-lightning (NVIDIA): 0.05 input, 0.20 output (our estimate, not a list price)."
+          - "Tier 2 gemini-3.5-flash-lite: 0.30 input, 2.40 output."
+          - "Tier 3 nemotron-3-ultra (NVIDIA): 0.60 input, 2.40 output (our estimate, not a list price)."
+          - "Prices only feed the cost dashboard and the step-down order; routing does not read them at run time."
+          - "Gemini list prices: https://aistudio.google.com/docs/pricing (Gemini 3.5 Flash-Lite, standard paid tier)."
+  - id: ev-kb-redrive
+    component_id: routing-policy
+    kind: log
+    title: Runbook - dead tasks and re-drive
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: kb.doc
+      params:
+        component_id: routing-policy
+        doc_id: kb-redrive
+        title: Runbook - dead tasks and re-drive
+        kind: runbook
+        owner: platform
+        updated: "11-20"
+        status: current
+        keywords: [task-queue, dead, redrive]
+        lines:
+          - "The task queue gives every task 3 tries. After the third failure the task is marked dead and nothing runs it again."
+          - "Dead tasks are not lost: re-drive sets them back to pending with attempts 0."
+  - id: ev-kb-pi-retry
+    component_id: routing-policy
+    kind: log
+    title: Platform note - Pi retry settings
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: kb.doc
+      params:
+        component_id: routing-policy
+        doc_id: kb-pi-retry
+        title: Platform note - Pi retry settings
+        kind: note
+        owner: platform
+        updated: "10-30"
+        status: current
+        keywords: [pi, retry, backoff, settings]
+        lines:
+          - "Pi retries transient provider errors (429, 5xx) at the agent level. Upstream defaults:"
+          - "retry.enabled true; retry.maxRetries 3; retry.baseDelayMs 2000 (exponential backoff); retry.maxAgentDelayMs 60000."
+          - "Keep retry.provider.maxRetries at 0 so the SDK does not retry underneath Pi."
+          - "A Pi-level retry is not a queue try: a task only uses up a queue try when Pi gives up on it."
+          - "Upstream reference: https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/settings.md (Network and retries)."
   - id: ev-chat
     component_id: oncall-chat
     kind: message
@@ -259,4 +322,4 @@ actions:
     params_schema: {}
     safety_tag: reversible
     reversible: true
-    effect: {type: kb.flag_doc, params: {component_id: routing-policy, doc_id: prices, note: "flash-lite output price changed"}}
+    effect: {type: kb.flag_doc, params: {component_id: routing-policy, doc_id: kb-prices, note: "flash-lite output price changed"}}

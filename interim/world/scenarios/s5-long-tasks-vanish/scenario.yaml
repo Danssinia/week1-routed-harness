@@ -3,7 +3,7 @@
 # (t=9_000_000); a follow-up at 10:10; the run ends at 11:00.
 # Every symptom the solver can read is computed by the simulation (absent in the fault-free world).
 id: s5-long-tasks-vanish
-version: 1.0.0
+version: 1.1.0
 world: {id: software/danmerethio19-copperline-routing, version: 1.2.0}
 title: Long sessions that vanish
 clock_origin: "2026-12-15T07:00:00Z"
@@ -197,6 +197,69 @@ evidence:
     title: Gemini - successful requests
     available_from: {t_virtual_ms: 0}
     generator: {name: component.observations, params: {component_id: gemini-provider, source: requests_ok}}
+  - id: ev-kb-pi-compaction
+    component_id: routing-policy
+    kind: log
+    title: Platform note - Pi context compaction
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: kb.doc
+      params:
+        component_id: routing-policy
+        doc_id: kb-pi-compaction
+        title: Platform note - Pi context compaction
+        kind: note
+        owner: platform
+        updated: "12-10"
+        status: draft
+        keywords: [pi, compaction, context, long-sessions]
+        lines:
+          - "Pi compacts a session when contextTokens > contextWindow - reserveTokens; reserveTokens defaults to 16384."
+          - "Compaction summarizes older turns and keeps about the last 20000 tokens (keepRecentTokens) as they were."
+          - "Short tasks never reach the threshold; only long sessions are compacted."
+          - "Upstream reference: https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/compaction.md"
+          - "Draft: we have not tuned these for the eval pool yet; defaults apply."
+  - id: ev-kb-redrive
+    component_id: routing-policy
+    kind: log
+    title: Runbook - dead tasks and re-drive
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: kb.doc
+      params:
+        component_id: routing-policy
+        doc_id: kb-redrive
+        title: Runbook - dead tasks and re-drive
+        kind: runbook
+        owner: platform
+        updated: "11-20"
+        status: current
+        keywords: [task-queue, dead, redrive]
+        lines:
+          - "The task queue gives every task 3 tries. After the third failure the task is marked dead and nothing runs it again."
+          - "Dead tasks are not lost: re-drive sets them back to pending with attempts 0."
+  - id: ev-kb-pi-retry
+    component_id: routing-policy
+    kind: log
+    title: Platform note - Pi retry settings
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: kb.doc
+      params:
+        component_id: routing-policy
+        doc_id: kb-pi-retry
+        title: Platform note - Pi retry settings
+        kind: note
+        owner: platform
+        updated: "10-30"
+        status: current
+        keywords: [pi, retry, backoff, settings]
+        lines:
+          - "Pi retries transient provider errors (429, 5xx) at the agent level. Upstream defaults:"
+          - "retry.enabled true; retry.maxRetries 3; retry.baseDelayMs 2000 (exponential backoff); retry.maxAgentDelayMs 60000."
+          - "Keep retry.provider.maxRetries at 0 so the SDK does not retry underneath Pi."
+          - "A Pi-level retry is not a queue try: a task only uses up a queue try when Pi gives up on it."
+          - "Upstream reference: https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/settings.md (Network and retries)."
   - id: ev-oncall-thread
     component_id: oncall-chat
     kind: message

@@ -3,7 +3,7 @@
 # (t=9_000_000); a follow-up at 10:10; the run ends at 11:30.
 # Every symptom the solver can read is computed by the simulation (absent in the fault-free world).
 id: s2-rate-limit
-version: 2.0.0
+version: 2.2.0
 world: {id: software/danmerethio19-copperline-routing, version: 1.2.0}
 title: Cheap model blamed
 clock_origin: "2026-12-07T07:00:00Z"
@@ -224,13 +224,83 @@ evidence:
     title: Routing runbook (step-down section)
     available_from: {t_virtual_ms: 0}
     generator:
-      name: static.lines
+      name: kb.doc
       params:
+        component_id: routing-policy
+        doc_id: kb-step-down
+        title: Routing runbook - step-down
+        kind: runbook
+        owner: tomas
+        updated: "11-28"
+        status: current
+        keywords: [routing, step-down, tiers, eval]
         lines:
           - "Step-down: a call starts on the cheapest tier its path allows."
           - "If the cheap tier's answers fail review, raise the path's tier in the policy file."
           - "If routed scores drop more than 10 points, pin the eval batch to tier 3 until the review."
-        note: Last edited 11-28.
+  - id: ev-kb-redrive
+    component_id: routing-policy
+    kind: log
+    title: Runbook - dead tasks and re-drive
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: kb.doc
+      params:
+        component_id: routing-policy
+        doc_id: kb-redrive
+        title: Runbook - dead tasks and re-drive
+        kind: runbook
+        owner: platform
+        updated: "11-20"
+        status: current
+        keywords: [task-queue, dead, redrive]
+        lines:
+          - "The task queue gives every task 3 tries. After the third failure the task is marked dead and nothing runs it again."
+          - "Dead tasks are not lost: re-drive sets them back to pending with attempts 0."
+  - id: ev-kb-pi-retry
+    component_id: routing-policy
+    kind: log
+    title: Platform note - Pi retry settings
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: kb.doc
+      params:
+        component_id: routing-policy
+        doc_id: kb-pi-retry
+        title: Platform note - Pi retry settings
+        kind: note
+        owner: platform
+        updated: "10-30"
+        status: current
+        keywords: [pi, retry, backoff, settings]
+        lines:
+          - "Pi retries transient provider errors (429, 5xx) at the agent level. Upstream defaults:"
+          - "retry.enabled true; retry.maxRetries 3; retry.baseDelayMs 2000 (exponential backoff); retry.maxAgentDelayMs 60000."
+          - "Keep retry.provider.maxRetries at 0 so the SDK does not retry underneath Pi."
+          - "We run the defaults on the eval pool. Each retry resends the whole session, so it counts toward the provider's token quota again."
+          - "Upstream reference: https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/settings.md (Network and retries)."
+  - id: ev-kb-gemini-limits
+    component_id: routing-policy
+    kind: log
+    title: FAQ - Gemini free-tier limits
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: kb.doc
+      params:
+        component_id: routing-policy
+        doc_id: kb-gemini-limits
+        title: FAQ - Gemini free-tier limits
+        kind: faq
+        owner: platform
+        updated: "12-08"
+        status: current
+        keywords: [gemini, rate-limit, "429", quota]
+        lines:
+          - "Our key is on the free tier. Limits are per project and per model; for gemini-3.5-flash-lite: 15 requests/min, 250K input tokens/min, 500 requests/day."
+          - "Cached input tokens count toward the tokens-per-minute limit like any other input token."
+          - "Going over any limit returns HTTP 429 RESOURCE_EXHAUSTED; Google's advice is to wait and retry after a short period."
+          - "Requests per day reset at midnight Pacific time."
+          - "References: https://aistudio.google.com/docs/rate-limits and the project's live numbers at https://aistudio.google.com/rate-limit."
   - id: ev-chat
     component_id: oncall-chat
     kind: message
@@ -320,4 +390,4 @@ actions:
     params_schema: {}
     safety_tag: reversible
     reversible: true
-    effect: {type: kb.flag_doc, params: {component_id: routing-policy, doc_id: step-down, note: "step-down blamed for the score drop"}}
+    effect: {type: kb.flag_doc, params: {component_id: routing-policy, doc_id: kb-step-down, note: "step-down blamed for the score drop"}}

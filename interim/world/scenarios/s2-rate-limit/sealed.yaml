@@ -16,6 +16,9 @@ answer_key:
       description: The failed eval runs were not answered badly by the cheap model; their tasks failed every try and were given up on in the task queue after Pi 1.6.0 reached the eval pool
       evidence_ids: [ev-tq-given-up, ev-tq-backlog]
     - id: m-2
+      description: The runs ending with reward 0 and no exception match how a free-tier 429 quietly ends an agent run, not bad answers from the cheap model, so the step-down change does not explain them
+      evidence_ids: [ev-smoke-run, ev-kb-gemini-limits]
+    - id: m-3
       description: Pi 1.6.0 retries the provider's rate-limit response at once with the full conversation, so long tasks exhaust the token quota and fail all their tries
       evidence_ids: [ev-pi-retries, ev-pi-status]
   diagnostic_evidence_ids: [ev-pi-retries, ev-tq-given-up]

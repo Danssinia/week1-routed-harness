@@ -16,6 +16,9 @@ answer_key:
       description: The lost tasks are dead in the task queue after three failed tries, starting after the 08:20 release
       evidence_ids: [ev-taskq-dead, ev-taskq-depth]
     - id: m-2
+      description: The flash-lite price change only feeds the cost dashboard and the step-down order, so it cannot make tasks fail
+      evidence_ids: [ev-kb-prices]
+    - id: m-3
       description: The routing plugin bundled in the new Pi release throws on those tasks, so they fail every try
       evidence_ids: [ev-pi-log, ev-pi-health]
   diagnostic_evidence_ids: [ev-pi-log, ev-taskq-dead]

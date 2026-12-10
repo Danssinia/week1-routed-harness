@@ -16,6 +16,9 @@ answer_key:
       description: The missing tasks are dead in the task queue after three failed tries, starting after Pi 1.8.0 went out
       evidence_ids: [ev-queue-dead, ev-queue-depth]
     - id: m-2
+      description: Gemini keeps answering the models in use, so the retirement notice for an older model does not explain the lost tasks
+      evidence_ids: [ev-gemini-requests]
+    - id: m-3
       description: The new context compaction in Pi 1.8.0 builds a request the provider refuses, so those tasks fail every try
       evidence_ids: [ev-pi-runtime-log, ev-pi-runtime-health]
   diagnostic_evidence_ids: [ev-pi-runtime-log, ev-queue-dead]
