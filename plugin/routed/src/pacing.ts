@@ -1,4 +1,4 @@
-// Free-tier pacing, applied before every request in every configuration (routed or pinned), so all configs see the
+// R-PACE: free-tier pacing, applied before every request in every configuration (routed or pinned), so all configs see the
 // same limits: a minimum gap between request starts per model (min_interval_s) and, where the provider publishes one,
 // an input-tokens-per-minute budget (tpm_limit; Gemini counts cached tokens 1:1, so we count the whole prompt).
 import type { Policy } from "./policy.ts";

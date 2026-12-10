@@ -40,6 +40,13 @@ the effort is recorded but has no effect (listed in `KNOWN_GAPS.md`).
 - **`R-LAT`: latency target.** If the last **3** calls on the current model each took longer than **60 seconds**,
   the router steps down one rung.
 
+## Pacing for free tiers
+
+**`R-PACE`.** Before every request, in every configuration (routed or pinned), the plugin waits if needed so that
+each model gets at most one request every few seconds (Flash-Lite: 4 s, from its 15 requests/minute free limit;
+Lightning: 4 s and Ultra: 6 s, gaps we tested without errors) and Flash-Lite stays under 250,000 input tokens per
+minute. The wait is written in the trace.
+
 ## Floors: work that always gets the strongest model
 
 **`R-FLOOR`.** When the task touches a file under **`payments/`** or **`auth/`** (in the task text, a file it reads or
