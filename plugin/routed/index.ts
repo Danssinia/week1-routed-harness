@@ -13,7 +13,7 @@
 //         ROUTER_POLICY=<path to policy.yaml>        ROUTER_TRACE_DIR=<dir>
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { loadPolicy, piVersion, rungIndex, type Policy } from "./src/policy.ts";
+import { loadPolicy, piVersion, rungIndex } from "./src/policy.ts";
 import { computeSignals, sensitiveHits, switchLoss } from "./src/signals.ts";
 import { makeEngine } from "./src/engines/index.ts";
 import { decide } from "./src/router.ts";
@@ -25,25 +25,12 @@ import { TraceWriter, traceDir } from "./src/trace.ts";
 import { buildReceipt, formatReceipt, type CallUsage } from "./src/receipt.ts";
 import { explainRecent, type DecisionRecord } from "./src/explain.ts";
 import { runSubtask } from "./src/subtask.ts";
+import { pinnedDecision, resolvePin } from "./src/pin.ts";
+import { failureClass, isRateLimit, statusFromError } from "./src/errors.ts";
 import type { DecisionContext, Estimate, FinalDecision, Msg, RouteReason } from "./src/types.ts";
 
 const VIRTUAL_PROVIDER = "router";
 const VIRTUAL_ID = "auto";
-
-/** R-PIN: ROUTER_PIN names a model key (A, B, M) or a rung; routing is then off. */
-export function resolvePin(policy: Policy, pin: string | undefined): string | null {
-  if (!pin) return null;
-  if (policy.ladder.some((r) => r.rung === pin)) return pin;
-  const r = policy.ladder.find((x) => x.model === pin);
-  if (r) return r.rung;
-  throw new Error(`ROUTER_PIN=${pin} is neither a rung (${policy.ladder.map((x) => x.rung).join(", ")}) nor a model key (${Object.keys(policy.models).join(", ")})`);
-}
-
-function statusFromError(msg: string | undefined): number | undefined {
-  const m = /\b(429|500|502|503|504)\b/.exec(msg ?? "");
-  return m ? Number(m[1]) : undefined;
-}
-const isRateLimit = (statuses: number[], msg?: string) => statuses.includes(429) || /\b429\b|RESOURCE_EXHAUSTED|rate.?limit|quota/i.test(msg ?? "");
 
 type Pending = {
   record: Record<string, any>;
@@ -127,7 +114,7 @@ export default function routedPlugin(pi: ExtensionAPI) {
       http_statuses: statuses,
       rate_limited: rateLimited,
       error: ok ? null : (m?.errorMessage ?? note ?? "no response recorded"),
-      failure_class: ok ? null : rateLimited ? "rate_limited" : m?.stopReason === "aborted" ? "aborted" : "provider_or_model_error",
+      failure_class: failureClass(ok, m?.stopReason, statuses, m?.errorMessage ?? note),
       actual_vs_estimate: av,
       estimate_error_pct: av?.error_pct ?? null,
       payload_observed: S.payload,
@@ -276,10 +263,8 @@ export default function routedPlugin(pi: ExtensionAPI) {
 
       let final: FinalDecision;
       if (pinnedRung) {
-        // R-PIN: routing off. No engine, no guards, no floors; the trace still says what a floor would have done.
-        const d = decisionFor(policy, pinnedRung, "R-PIN", `routing off: pinned to ${pinnedRung}`);
-        const wouldFloor = applyFloors(policy, d, activeFloors(policy, dctx.floor_active, signals.sensitive_hits));
-        final = { ...d, engine: "none", engine_output: d, engine_fallback: null, engine_latency_ms: 0, guards: wouldFloor.step ? [{ ...wouldFloor.step, why: `NOT applied (routing off): ${wouldFloor.step.why}` }] : [], floor_applied: null, switched: false, switch_kind: "none" };
+        // R-PIN: routing off (src/pin.ts).
+        final = pinnedDecision(dctx, pinnedRung);
       } else if (reason === "direct") {
         // Requests outside the agent loop (e.g. a compaction summary) stay on the current model.
         const d = decisionFor(policy, S.rung ?? policy.start_rung, "R-HOLD", "direct request (outside the agent loop) stays on the current model");
