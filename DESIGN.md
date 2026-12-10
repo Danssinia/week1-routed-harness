@@ -184,3 +184,9 @@ of 50; one ended early on the Gemini 400 (finding 1), and the Flash-Lite run fin
     - **Pacing.** It is per Pi process, so two concurrent tasks would double the request rate per NVIDIA model, past
       what we tested without errors (15/min on Lightning). NVIDIA publishes no limits.
   - The same cap holds for all configs: `run_all.sh` passes one `TURN_CAP` to all three.
+  - **Order: interleaved per task.** `run_all.sh` runs B, then A, then Best on each held-out id before the next id,
+    so a config-specific problem shows up on the first task rather than hours in. It also lets time-of-day effects
+    (provider load) hit the three configs alike.
+  - **Before and during the runs:** `scripts/preflight.sh` (keys, Docker, disk and RAM, one tiny request per
+    provider, policy, held-out file), a `final-runs-vN` tag with a code freeze that `run_all.sh` enforces, and sleep
+    blocked with `systemd-inhibit`. Procedure: `runs/final/README.md`.

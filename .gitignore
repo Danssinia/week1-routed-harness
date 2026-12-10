@@ -17,6 +17,9 @@ runs/**
 !runs/**/time.txt
 !runs/**/verifier/report.json
 !runs/**/verifier/reward.txt
+!runs/final/README.md
+!runs/final/LEDGER.tsv
+!runs/final/PROGRESS.md
 *.tar
 *.tar.gz
 *.log
