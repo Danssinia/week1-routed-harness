@@ -342,3 +342,17 @@ Verdict: free access is a metered trial with undisclosed limits. Our benchmark e
 - **DeepInfra** (different precisions): input 8.3×, output 13.75×.
 - **Cheapest vs cheapest**: input 12.5×, output 20.8×.
 - **Per token, Lightning is ~12× cheaper.** It used 5–10× more reasoning tokens than Ultra on our trivial prompt (above), so the per-task cost gap will be smaller than 12×. Measure it on real tasks.
+
+## Week 1 final, Phase 1: platform pins for the routing plugin (2026-12-10)
+
+| Component | Pinned to | Where enforced |
+|---|---|---|
+| Pi | `@earendil-works/pi-coding-agent@1.7.0` (the one in `trp-pi:1.7.0`) | `plugin/harbor_agent.py` refuses any other `--ak version`; `scripts/install_plugin.sh` checks `pi --version` |
+| Harbor | `0.28.0` | `scripts/run_config.sh` refuses any other `harbor --version` |
+| Dataset | `swe-rebench/swe-rebench-leaderboard@sha256:ebe7444e…` | `scripts/run_config.sh` |
+| Turn cap | 50 for every config | `scripts/run_config.sh` (`--ak max_turns=50`) |
+
+- Local: `scripts/install_plugin.sh` builds `trp-pi-routed:1.7.0` (plugin in `~/.pi/agent/extensions/routed/`, auto-discovered).
+- Harbor: `-a plugin.harbor_agent:RoutedPi -m router/auto` (subclass of Harbor's `Pi`; uploads `plugin/routed/` and adds
+  `--extension` + `--router-trace-dir /logs/agent/routing`).
+- Runs: `scripts/run_config.sh {A|B|Best} <ids-file>`, then `scripts/results.py runs/<JOB>` (from `runs/` and `traces/` only).

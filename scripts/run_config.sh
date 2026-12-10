@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Run one configuration through Harbor, one task at a time, paced for free tiers.
+#
+#   scripts/run_config.sh {A|B|Best} <ids-file>
+#
+#   A     routing off, every call pinned to A (nvidia/nemotron-3-ultra-550b-a55b)     ROUTER_PIN=A
+#   B     routing off, every call pinned to B (nvidia/nemotron-3.5-lightning-30b-a3b) ROUTER_PIN=B
+#   Best  routed by plugin/routed/policy.yaml (engine: $ROUTER_ENGINE, default rules)
+#
+# All three run the SAME harness: Harbor 0.28.0, Pi 1.7.0, the RoutedPi adapter, virtual model router/auto, the same
+# turn cap and the same pacing; only ROUTER_PIN differs. <ids-file>: one task id per line (# comments allowed), e.g.
+# BerriAI__litellm-14715 or swe-rebench/BerriAI__litellm-14715.
+#
+# Pacing: inside each task the plugin waits between requests per model (R-PACE: min interval, Gemini TPM); between
+# tasks this script sleeps TASK_GAP_S (default 60). Tasks run one at a time (-n 1).
+# Safety: refuses ids listed in config/heldout_ids.txt (if that file exists). Pi runs only in Harbor's task container.
+# Keys: read by Harbor from .env and forwarded as ${VAR} templates, so values never appear in argv or logs.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.local/bin:$PATH"
+
+usage() { echo "usage: $0 {A|B|Best} <ids-file>" >&2; exit 2; }
+[ $# -eq 2 ] || usage
+CONFIG="$1"
+IDS_FILE="$2"
+
+readonly PI_VERSION=1.7.0
+readonly HARBOR_VERSION=0.28.0
+readonly TURN_CAP=50            # same for every config; ~50 calls/task is the planning figure in SETUP_NOTES.md
+readonly DATASET="swe-rebench/swe-rebench-leaderboard@sha256:ebe7444e313a0d8db94fa541139826eaebe2b0abcd4900c6f73e750494910dca"
+readonly GEMINI_RPD=500         # gemini-3.5-flash-lite free tier (SETUP_NOTES.md)
+TASK_GAP_S="${TASK_GAP_S:-60}"
+ENGINE="${ROUTER_ENGINE:-rules}"
+
+case "$CONFIG" in
+  A) PIN=A ;;
+  B) PIN=B ;;
+  Best) PIN="" ;;
+  *) usage ;;
+esac
+[ -f "$IDS_FILE" ] || { echo "ids file not found: $IDS_FILE" >&2; exit 2; }
+[ -f .env ] || { echo ".env missing (keys)" >&2; exit 2; }
+case "$ENGINE" in rules|llm) ;; *) echo "ROUTER_ENGINE must be rules or llm" >&2; exit 2 ;; esac
+
+got_harbor="$(harbor --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+[ "$got_harbor" = "$HARBOR_VERSION" ] || { echo "need Harbor $HARBOR_VERSION, found '${got_harbor}'" >&2; exit 1; }
+
+mapfile -t IDS < <(sed -e 's/#.*//' -e 's/[[:space:]]//g' "$IDS_FILE" | grep -v '^$' | awk '!seen[$0]++')
+[ "${#IDS[@]}" -gt 0 ] || { echo "no task ids in $IDS_FILE" >&2; exit 2; }
+
+if [ -f config/heldout_ids.txt ]; then
+  bad="$(sed -e 's/#.*//' -e 's/[[:space:]]//g' config/heldout_ids.txt | grep -v '^$' | sed 's#.*/##' | sort -u \
+        | comm -12 - <(printf '%s\n' "${IDS[@]}" | sed 's#.*/##' | sort -u) || true)"
+  if [ -n "$bad" ]; then echo "refusing: held-out ids in $IDS_FILE:" >&2; echo "$bad" >&2; exit 3; fi
+fi
+
+if [ "$CONFIG" = Best ] && [ $(( ${#IDS[@]} * TURN_CAP )) -gt "$GEMINI_RPD" ]; then
+  echo "warning: ${#IDS[@]} tasks x ${TURN_CAP} turns could exceed Gemini's ${GEMINI_RPD} requests/day if routing used M on every call" >&2
+fi
+
+JOB="${CONFIG}-$(date -u +%Y%m%d-%H%M%S)"
+OUT="runs/$JOB"
+mkdir -p "$OUT"
+{
+  echo "config=$CONFIG pin=${PIN:-none} engine=$ENGINE turn_cap=$TURN_CAP pi=$PI_VERSION harbor=$HARBOR_VERSION"
+  echo "dataset=$DATASET"
+  echo "policy_sha256=$(sha256sum plugin/routed/policy.yaml | cut -d' ' -f1)"
+  echo "plugin_commit=$(git rev-parse HEAD)$(git diff --quiet -- plugin || echo '-dirty')"
+  echo "started=$(date -u +%FT%TZ) tasks=${#IDS[@]}"
+} > "$OUT/RUN_INFO.txt"
+cat "$OUT/RUN_INFO.txt"
+
+AE=(--ae 'NVIDIA_API_KEY=${NVIDIA_API_KEY}' --ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' --ae "ROUTER_ENGINE=$ENGINE")
+[ "$ENGINE" = llm ] && AE+=(--ae 'GROQ_API_KEY=${GROQ_API_KEY}')
+[ -n "$PIN" ] && AE+=(--ae "ROUTER_PIN=$PIN")
+
+i=0
+for id in "${IDS[@]}"; do
+  i=$((i + 1))
+  INC=(-i "$id")
+  [[ "$id" == */* ]] || INC+=(-i "*/$id")
+  echo "[$i/${#IDS[@]}] $id"
+  PYTHONPATH="$PWD" /usr/bin/time -v -o "$OUT/time-${id//\//_}.txt" \
+  harbor run -d "$DATASET" -a plugin.harbor_agent:RoutedPi -m router/auto \
+    --skip-model-parsing-and-provider-mapping \
+    --ak version="$PI_VERSION" --ak max_turns="$TURN_CAP" \
+    "${AE[@]}" "${INC[@]}" \
+    -n 1 -y --env-file .env -o "$OUT" --job-name "${id//\//_}" || echo "harbor exited non-zero for $id (see $OUT)" >&2
+  if [ "$i" -lt "${#IDS[@]}" ]; then sleep "$TASK_GAP_S"; fi
+done
+
+echo "finished=$(date -u +%FT%TZ)" >> "$OUT/RUN_INFO.txt"
+for sub in "$OUT"/*/; do python3 scripts/trace_join.py "$sub" --out "traces/$JOB/$(basename "$sub")" || true; done
+python3 scripts/results.py "$OUT"
