@@ -24,9 +24,21 @@ if HEAD or any tracked code changes. A fix found after the runs start is a new c
 
 Fixes after the start: none.
 
+## Aborted attempts (not counted)
+
+| Config | Task | Started (UTC) | Stopped (UTC) | Moved to | Reason |
+|---|---|---|---|---|---|
+| B | pyinfra-dev__pyinfra-1679_interface | 2026-12-11T13:46:55Z | 2026-12-11T13:54:21Z | `runs/final/aborted/B/` | aborted before agent start, user travelling |
+
+The batch was stopped by hand during the environment build of this trial (no LLM call, no ledger row). Its files
+are outside `runs/final/<config>/`, so `run_all.sh` resume treats the attempt as never started and `results.py
+runs/final/<config>` does not count it. On resume the task runs again from scratch under the same tag.
+
 ## Batches
 
 Each start is appended here by `scripts/run_all.sh`.
 
 | Started (UTC) | Tag | Commit | Turn cap | Best engine | Ids |
 |---|---|---|---|---|---|
+| 2026-12-11T12:31:45Z | final-runs-v1 | 552cf6d5dd2c | 75 | rules | 5 |
+| 2026-12-11T15:50:01Z | final-runs-v1 | 552cf6d5dd2c | 75 | rules | 5 |

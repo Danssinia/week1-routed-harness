@@ -1,0 +1,34 @@
+{
+    "schema_version": 1,
+    "id": "a0fe1822-c310-44e2-a58e-9eec27afa6d1",
+    "started_at": "2026-12-11T16:47:05.577271",
+    "updated_at": "2026-12-11T13:54:21.844285Z",
+    "finished_at": null,
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 1,
+        "n_retries": 0,
+        "evals": {
+            "pi__router/auto__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 0,
+                "n_errors": 1,
+                "metrics": [],
+                "pass_at_k": {},
+                "reward_stats": {},
+                "exception_stats": {
+                    "CancelledError": [
+                        "pyinfra-dev__pyinfra-1679_interf__dr6YDSK"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

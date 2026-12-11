@@ -1,0 +1,17 @@
+time_utc	config	id	attempt	class	reward	turn_cap	engine	trial	note
+2026-12-11T13:11:03Z	B	nesquena__hermes-webui-330_interface	1	failed	0.0	75	rules	runs/final/B/nesquena__hermes-webui-330_interface/nesquena__hermes-webui-330_inter__cASJKHK	
+2026-12-11T13:32:43Z	A	nesquena__hermes-webui-330_interface	1	failed	0.0	75	rules	runs/final/A/nesquena__hermes-webui-330_interface/nesquena__hermes-webui-330_inter__jPBJ9NX	
+2026-12-11T13:45:53Z	Best	nesquena__hermes-webui-330_interface	1	failed	0.0	75	rules	runs/final/Best/nesquena__hermes-webui-330_interface/nesquena__hermes-webui-330_inter__73sS3Mu	
+2026-12-11T15:56:01Z	B	pyinfra-dev__pyinfra-1679_interface	1	failed	0.0	75	rules	runs/final/B/pyinfra-dev__pyinfra-1679_interface/pyinfra-dev__pyinfra-1679_interf__kfWJ5aK	
+2026-12-11T16:17:17Z	A	pyinfra-dev__pyinfra-1679_interface	1	failed	0.0	75	rules	runs/final/A/pyinfra-dev__pyinfra-1679_interface/pyinfra-dev__pyinfra-1679_interf__ApkFJ8Z	
+2026-12-11T16:26:15Z	Best	pyinfra-dev__pyinfra-1679_interface	1	failed	0.0	75	rules	runs/final/Best/pyinfra-dev__pyinfra-1679_interface/pyinfra-dev__pyinfra-1679_interf__5Pgm26j	
+2026-12-11T16:37:46Z	B	copier-org__copier-2646	1	failed	0.0	75	rules	runs/final/B/copier-org__copier-2646/copier-org__copier-2646__9EUSsku	
+2026-12-11T17:14:18Z	A	copier-org__copier-2646	1	failed	0.0	75	rules	runs/final/A/copier-org__copier-2646/copier-org__copier-2646__RQFzrMa	
+2026-12-11T17:27:10Z	Best	copier-org__copier-2646	1	failed	0.0	75	rules	runs/final/Best/copier-org__copier-2646/copier-org__copier-2646__ayGrZfB	
+2026-12-11T17:39:19Z	B	olofk__fusesoc-776_interface	1	failed	0.0	75	rules	runs/final/B/olofk__fusesoc-776_interface/olofk__fusesoc-776_interface__NLe9dBg	
+2026-12-11T17:52:23Z	A	olofk__fusesoc-776_interface	1	passed	1.0	75	rules	runs/final/A/olofk__fusesoc-776_interface/olofk__fusesoc-776_interface__oUAXdmM	
+2026-12-11T18:00:41Z	Best	olofk__fusesoc-776_interface	1	passed	1.0	75	rules	runs/final/Best/olofk__fusesoc-776_interface/olofk__fusesoc-776_interface__82hZJFK	
+2026-12-11T18:10:29Z	B	sigma67__ytmusicapi-909_interface	1	failed	0.0	75	rules	runs/final/B/sigma67__ytmusicapi-909_interface/sigma67__ytmusicapi-909_interfac__Sc7cbkA	
+2026-12-11T18:15:52Z	A	sigma67__ytmusicapi-909_interface	1	rate_limited	0.0	75	rules	runs/final/A/sigma67__ytmusicapi-909_interface/sigma67__ytmusicapi-909_interfac__jRY8ApB	
+2026-12-11T18:20:38Z	A	sigma67__ytmusicapi-909_interface	2	rate_limited	0.0	75	rules	runs/final/A/sigma67__ytmusicapi-909_interface__retry1/sigma67__ytmusicapi-909_interfac__KvFx6aQ	retry after rate_limited
+2026-12-11T18:32:36Z	Best	sigma67__ytmusicapi-909_interface	1	failed	0.0	75	rules	runs/final/Best/sigma67__ytmusicapi-909_interface/sigma67__ytmusicapi-909_interfac__wEbAiGp	
