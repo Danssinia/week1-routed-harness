@@ -4,8 +4,10 @@
 #
 #   scripts/run_all.sh [ids-file]          run (or resume) everything
 #   scripts/run_all.sh --status            short progress summary (also written to runs/final/PROGRESS.md)
+#   scripts/run_all.sh --ids [ids-file]    print the ids that would run, one per line, and exit
 #
-# ids-file: default config/heldout_ids.txt; if missing, ids are read from HELDOUT.md (task ids like owner__repo-123).
+# ids-file: default config/heldout_ids.txt; if missing, ids are read from HELDOUT.md (task ids like owner__repo-123 or
+#           owner__repo-123_interface).
 # Resume:   a (config, id) whose last attempt ended passed or failed is skipped. Its trials live in
 #           runs/final/<config>/<id>/ (first attempt) and runs/final/<config>/<id>__retry1/ (the one retry).
 # Retry:    an attempt that ended rate_limited, provider_error, error or no_trace is retried ONCE; every attempt is
@@ -35,7 +37,7 @@ load_ids() {
   local f="${1:-}"
   if [ -z "$f" ]; then
     if [ -f config/heldout_ids.txt ]; then f=config/heldout_ids.txt
-    elif [ -f HELDOUT.md ]; then grep -oE '[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+-[0-9]+' HELDOUT.md | awk '!s[$0]++'; return
+    elif [ -f HELDOUT.md ]; then grep -oE '[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+-[0-9]+(_[A-Za-z]+)?' HELDOUT.md | awk '!s[$0]++'; return
     else echo "no ids: pass an ids file, or add config/heldout_ids.txt or HELDOUT.md" >&2; exit 2; fi
   fi
   sed -e 's/#.*//' -e 's/[[:space:]]//g' "$f" | grep -v '^$' | sed 's#.*/##' | awk '!s[$0]++'
@@ -80,6 +82,7 @@ summary() {
   cat "$PROGRESS"
 }
 
+if [ "${1:-}" = "--ids" ]; then load_ids "${2:-}"; exit 0; fi
 if [ "${1:-}" = "--status" ]; then
   mapfile -t IDS < <(load_ids "${2:-}")
   summary "${IDS[@]}"

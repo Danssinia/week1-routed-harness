@@ -95,13 +95,13 @@ if [ -z "$IDS_FILE" ] || [ ! -f "$IDS_FILE" ]; then
   fail "no held-out file (config/heldout_ids.txt or HELDOUT.md)"
 else
   if [ "$IDS_FILE" = HELDOUT.md ]; then
-    mapfile -t IDS < <(grep -oE '[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+-[0-9]+' HELDOUT.md | awk '!s[$0]++')
+    mapfile -t IDS < <(grep -oE '[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+-[0-9]+(_[A-Za-z]+)?' HELDOUT.md | awk '!s[$0]++')
   else
     mapfile -t IDS < <(sed -e 's/#.*//' -e 's/[[:space:]]//g' "$IDS_FILE" | grep -v '^$' | sed 's#.*/##' | awk '!s[$0]++')
   fi
   [ "${#IDS[@]}" -gt 0 ] && ok "$IDS_FILE: ${#IDS[@]} ids" || fail "$IDS_FILE: no ids found"
-  bad=$(printf '%s\n' "${IDS[@]}" | grep -vE '^[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+-[0-9]+$' || true)
-  [ -z "$bad" ] || fail "ids that do not look like owner__repo-N: $(echo $bad)"
+  bad=$(printf '%s\n' "${IDS[@]}" | grep -vE '^[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+-[0-9]+(_[A-Za-z]+)?$' || true)
+  [ -z "$bad" ] || fail "ids that do not look like owner__repo-N[_suffix]: $(echo $bad)"
   tuning=$(ls runs/tuning 2>/dev/null | xargs -I{} ls runs/tuning/{} 2>/dev/null | grep -E '__.*-[0-9]+$' | sed 's/__[A-Za-z0-9]*$//' | sort -u)
   overlap=$(comm -12 <(printf '%s\n' "${IDS[@]}" | sort -u) <(printf '%s\n' $tuning macbre__sql-metadata-553 | sort -u))
   [ -z "$overlap" ] && ok "no tuning task among the held-out ids" || warn "tuning task(s) in the held-out set: $overlap (disclose; tuning runs must be excluded)"

@@ -85,6 +85,26 @@ class TestRunAll(unittest.TestCase):
         self.assertIn("| A | 4/4 | 2 | 1 | 1 | 0 | 0 | 2 | 0 |", st.stdout)
 
 
+class TestIdParsing(unittest.TestCase):
+    def test_heldout_md_keeps_interface_suffix(self):
+        d = Path(tempfile.mkdtemp())
+        (d / "scripts").mkdir()
+        shutil.copy(ROOT / "scripts" / "run_all.sh", d / "scripts" / "run_all.sh")
+        (d / "HELDOUT.md").write_text(
+            "1. own__repo-330_interface: https://hub.example/tasks/swe-rebench/own__repo-330_interface\n"
+            "2. other-org__other-2646: https://hub.example/tasks/swe-rebench/other-org__other-2646\n")
+        r = subprocess.run(["bash", "scripts/run_all.sh", "--ids"], cwd=d, capture_output=True, text=True,
+                           env={**os.environ, "FINAL_ROOT": str(d / "out")})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.split(), ["own__repo-330_interface", "other-org__other-2646"])
+
+    def test_ids_file_wins_and_is_kept_verbatim(self):
+        r = subprocess.run(["bash", str(ROOT / "scripts" / "run_all.sh"), "--ids"], cwd=ROOT, capture_output=True,
+                           text=True, env={**os.environ, "FINAL_ROOT": tempfile.mkdtemp()})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.split(), (ROOT / "config" / "heldout_ids.txt").read_text().split())
+
+
 class TestCodeFreeze(unittest.TestCase):
     """runs/final only: no start without a final-runs-vN tag on HEAD and clean code; stop if code changes mid-batch."""
 
