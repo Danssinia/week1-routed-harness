@@ -18,13 +18,14 @@ everything to the cheap model (B) passed nothing.
 - **Two of the five tasks cannot be passed by any model** (one task's instructions are missing a required name; the
   other depends on live YouTube data that has changed). Counting only the three passable tasks: A 1/3, Best 1/3,
   B 0/3.
-- **What routing saved:** $1.48 at list prices over 5 tasks against always using A. Best used the strong model
-  when the task stalled or failed and went back to the cheap one after good turns (29 switches).
+- **What routing saved:** $1.48 at list prices over 5 tasks against always using A. Best moved to the strong model
+  when the task stalled, commands kept failing or one file kept being edited, and went back to the cheap one after
+  good turns (29 switches).
 - **What routing cost:** each switch loses the prompt cache and the other model's reasoning text. Best's cache hit
   rate was 91% against A's 93%. Its cost estimates were within 2% of what the providers reported (median), so the
   switch decisions rested on sound numbers.
-- **Caveats:** prices for the NVIDIA models are borrowed from another provider (NVIDIA publishes none); both A's
-  ytmusicapi attempts were cut short by NVIDIA rate limits; one trial per task.
+- **Caveats:** prices for the NVIDIA models are borrowed from another provider (NVIDIA publishes none); one A run
+  (ytmusicapi) had both of its attempts cut short by NVIDIA HTTP 429s; one trial per task.
 
 ## What an engineer sees
 

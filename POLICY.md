@@ -14,7 +14,7 @@ The settings live in [`plugin/routed/policy.yaml`](plugin/routed/policy.yaml). E
 | **B** | `nvidia/nemotron-3.5-lightning-30b-a3b` | cheapest | 0.05 / 0.01 / 0.20, **borrowed** from Fireworks' listing | $0 (free trial) |
 
 The list prices tell us what the same work *would* cost on a paid plan. Every cost estimate the plugin shows is
-labelled as list price or paid price, never mixed. Sources: `interim/SOURCES.md`.
+labelled as list price or paid price, never mixed. Sources: `SOURCES.md`.
 
 **`R-ALLOW`: only these three models.** The router never sends work to any other model. If an engine suggests an
 unknown model, the suggestion is replaced by the current one and the trace records why.

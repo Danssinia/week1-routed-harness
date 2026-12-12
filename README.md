@@ -59,6 +59,15 @@ of `plugin/routed/` into the task container and two CLI flags (`--extension …/
 - **Models and providers:** NVIDIA build (Nemotron), Google AI Studio (Gemini), Groq (`gpt-oss-20b`, optional engine).
 - Price and limit sources are cited where used (`plugin/routed/policy.yaml`, `POLICY.md`).
 
+**Pi's prompt is not stored here.** Pi sends its system prompt and tool descriptions with every request, so the
+request and session logs captured in the interim experiments and the smoke run (`traces/experiments/*/probe/`,
+`traces/experiments/*/sessions/`, `traces/experiments/*/events.jsonl`, `traces/smoke-pi-gemini/pi-session.jsonl`)
+contained them verbatim. At the final cleanup those parts were replaced by a marker such as `[Pi system prompt
+removed …]` or `[Pi tool definitions removed; tools: read, bash, edit, write …]` (system instruction, prompt
+sections except `cwd`, tool definitions). Everything else is kept: model, messages, tool calls and results, usage,
+cached tokens, status. Byte sizes quoted in `interim/OBSERVATIONS.md` refer to the original payloads (in git history
+before this cleanup). The final runs' Pi logs were never committed (`.gitignore`).
+
 ## Evidence map
 
 | Rubric row | Files and functions to check |

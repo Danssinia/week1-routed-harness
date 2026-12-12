@@ -146,7 +146,7 @@ endpoint (`harbor-endpoint`, openai-completions) and should not hit this problem
 ## Free-tier limits and SWE-rebench throughput (as of 2026-12-08)
 
 Limits are **per project** ("Gemini Project"), not per API key, and each model has its own quota.
-Sources (see `interim/SOURCES.md`): **AI Studio rate-limit page (observed)** for Gemini (28-day view, seen 2026-12-08)
+Sources (see `SOURCES.md`): **AI Studio rate-limit page (observed)** for Gemini (28-day view, seen 2026-12-08)
 and the OpenRouter limits docs.
 
 | Model | RPM | TPM (input) | RPD | Source / note |

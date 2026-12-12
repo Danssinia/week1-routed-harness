@@ -72,11 +72,10 @@ What is not done, not verified, or rests on an assumption, as of the final held-
 
 ## Repository content
 
-25. **Pi's own text is in old request logs.** Request payloads and session logs from the interim experiments and the
-    smoke run (`traces/experiments/*/probe/`, `traces/experiments/*/sessions/`, `traces/smoke-pi-gemini/`) contain
-    Pi's system prompt and tool descriptions verbatim, because Pi sends them with every request. They are not Pi's
-    source code, but they should be removed or credited (Pi is MIT-licensed). The final runs' agent logs are not
-    committed (`.gitignore`).
+25. **Pi's own text was in old request logs; removed.** Request payloads and session logs from the interim
+    experiments and the smoke run contained Pi's system prompt and tool descriptions (Pi sends them with every
+    request). At the final cleanup they were replaced by markers; usage, cache and status fields are kept (README.md,
+    "Pi's prompt is not stored here"). The final runs' agent logs were never committed (`.gitignore`).
 
 ## Post-run code changes
 

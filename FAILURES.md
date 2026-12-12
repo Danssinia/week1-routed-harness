@@ -3,7 +3,8 @@
 Every failure below comes from the final runs (tag `final-runs-v1`, 2026-12-11): `traces/final/<config>/*/*.jsonl`
 (each decision record's `failure_class`, `http_statuses`, `error`, and whether the next call succeeded),
 `runs/final/LEDGER.tsv` and `runs/final/<config>/*/*/result.json`. The predictions are in `PREDICTIONS.md`, committed
-in `5d3f367` (2026-12-09) and unchanged since.
+in `5d3f367` (2026-12-09) and unchanged since (its pointer to `interim/ADMISSION.md`, a Sim Hours file removed at
+the final cleanup, resolves in git history at that commit).
 
 ## What failed
 
