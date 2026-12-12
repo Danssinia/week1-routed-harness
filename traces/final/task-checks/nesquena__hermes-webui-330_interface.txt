@@ -1,0 +1,30 @@
+task: nesquena__hermes-webui-330_interface
+dataset ref: swe-rebench/nesquena__hermes-webui-330_interface@sha256:32fa6f55229e4a29a0ce24d823a9f7b21340d731031334428d730be44b668444
+exported with: harbor download <ref> -o <dir> --export (Harbor 0.28.0), 2026-12-12
+check: does the instruction name what the tests require?
+
+instruction.md: 508 bytes; its '## Interface' section is empty (nothing after the heading).
+occurrences of HERMES_WEBUI_SKIP_ONBOARDING: instruction.md 0, tests/ 31, solution/ 4
+
+FAIL_TO_PASS (tests/config.json):
+  tests/test_sprint39.py::TestSkipOnboardingEnvVar::test_skip_env_1_and_chat_ready_marks_completed
+  tests/test_sprint39.py::TestSkipOnboardingEnvVar::test_skip_env_true_and_chat_ready_marks_completed
+  tests/test_sprint39.py::TestSkipOnboardingEnvVar::test_skip_env_yes_and_chat_ready_marks_completed
+  tests/test_sprint39.py::TestApplyOnboardingKeySync::test_api_key_set_in_os_environ_after_apply
+PASS_TO_PASS (tests/config.json):
+  tests/test_sprint39.py::TestSkipOnboardingEnvVar::test_settings_completed_still_works_without_env_var
+  tests/test_sprint39.py::TestSkipOnboardingEnvVar::test_skip_env_set_but_not_chat_ready_does_not_skip
+  tests/test_sprint39.py::TestSkipOnboardingEnvVar::test_skip_env_unset_leaves_default_false
+  tests/test_sprint39.py::TestApplyOnboardingKeySync::test_no_key_provided_does_not_set_environ
+
+Packaging defect: tests/config.json carries an "interface" text of 726 characters that names the
+variable ("Add support for the `HERMES_WEBUI_SKIP_ONBOARDING` environment variable. When its value is `1`, `true`,
+or `yes` ..."), but instruction.md ends with an empty "## Interface" heading. For the other held-out tasks with an
+Interface section the two are the same length (ytmusicapi 295 = 295, fusesoc 390 = 390, pyinfra 472 = 472 characters).
+
+What the agent saw: the first user message in runs/final/B/nesquena__hermes-webui-330_interface/*/agent/pi/sessions/*.jsonl
+is 507 characters, ends with "## Interface", and does not contain SKIP_ONBOARDING.
+
+Conclusion: 3 of the 4 FAIL_TO_PASS tests set HERMES_WEBUI_SKIP_ONBOARDING (values 1, true, yes) and expect onboarding
+to be marked complete. The name is in the tests, the reference solution and the unused interface field, never in the
+instruction the agent receives. The reward needs every test, so the task cannot be passed from its text.

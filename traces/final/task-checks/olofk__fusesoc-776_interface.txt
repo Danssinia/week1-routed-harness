@@ -1,0 +1,44 @@
+task: olofk__fusesoc-776_interface
+dataset ref: swe-rebench/olofk__fusesoc-776_interface@sha256:c64b5018a138b7941daa22bc0b1156ee62fb5d0d6f0ca3ed8581759f5d9007f2
+image: swerebench/sweb.eval.x86_64.olofk_1776_fusesoc-776_interface:latest
+date (UTC): 2026-12-12T07:51:54Z
+command: docker run --rm --memory 8g -v <task>/solution:/solution:ro -v <task>/tests:/tests:ro --entrypoint bash <image> -c "cd /testbed; bash /solution/solve.sh; bash /tests/test.sh; cat /logs/verifier/reward.txt"
+network on, as in the real trials; task files from: harbor download <dataset ref> -o <dir> --export (Harbor 0.28.0)
+check: the task's own reference solution, then the task's own verifier. Output (exit codes, last 25 lines of test.sh, reward); long lines cut at 300 characters:
+solve.sh exit 0
+test.sh exit 0
+WARNING  fusesoc.lockfile:lockfile.py:69 Lockfile /testbed/tests/lockfiles/created.lock.yml not found
+_____________________ test_find_cores_records_parse_errors _____________________
+------------------------------ Captured log call -------------------------------
+WARNING  fusesoc.coremanager:coremanager.py:493 Parse error. Ignoring file /tmp/pytest-of-root/pytest-0/test_find_cores_records_parse_0/broken.core: 
+Error validating data.filesets.fs.files must be array
+=========================== short test summary info ============================
+PASSED tests/test_coremanager.py::test_deptree
+PASSED tests/test_coremanager.py::test_copyto
+PASSED tests/test_coremanager.py::test_export
+PASSED tests/test_coremanager.py::test_override
+PASSED tests/test_coremanager.py::test_virtual
+PASSED tests/test_coremanager.py::test_virtual_conflict
+PASSED tests/test_coremanager.py::test_virtual_non_deterministic_virtual
+PASSED tests/test_coremanager.py::test_mapping_success_cases
+PASSED tests/test_coremanager.py::test_mapping_failure_cases
+PASSED tests/test_coremanager.py::test_lockfile
+PASSED tests/test_coremanager.py::test_lockfile_partial_warning
+PASSED tests/test_coremanager.py::test_lockfile_version_warning
+PASSED tests/test_coremanager.py::test_lockfile_no_file
+PASSED tests/test_coremanager.py::test_lockfile_no_file_create
+PASSED tests/test_coremanager.py::test_find_cores_records_parse_errors
+============================== 15 passed in 5.82s ==============================
+Updated 1 path from 861c8f6
+SWE-rebench results:
+PASSED
+reward: 1
+
+Instruction vs tests: the one FAIL_TO_PASS test (tests/test_coremanager.py::test_find_cores_records_parse_errors)
+expects CoreManager to keep a list `parse_errors` of (core file, message) pairs, with "must be array" in the message.
+The instruction's Interface section names `parse_errors` (a property on fusesoc/fusesoc.py that "exposes the
+underlying CoreManager's list"), and the issue text quotes "must be array". One mild inference: the attribute on
+CoreManager itself is implied by that sentence, not named separately. Another verifier test (test_export) downloads
+from GitHub, so the verifier needs network; the trials have it.
+
+Conclusion: the reference solution passes the verifier (reward 1) and the instruction states what the tests check, so the task can be passed from its text.

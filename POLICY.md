@@ -164,6 +164,41 @@ model (M-low to M-high or back) does not count as leaving a warm cache: we measu
 
 Which engine runs is chosen by one setting outside this policy: `ROUTER_ENGINE=rules` or `ROUTER_ENGINE=llm`.
 
+## Every rule and the code that applies it
+
+Policy **1.4.0** (tag `final-code-v2`). The final held-out runs used **1.3.0** (tag `final-runs-v1`): the same rules
+except `R-COLD` and the `cache_write` price, both added after the runs. Paths are under `plugin/routed/`.
+`test/policy-coverage.test.ts` fails if a rule id is in this file but not in the code, or the reverse.
+
+| Rule | Where it is applied (file: function, line) | Fired in the final Best runs |
+|---|---|---|
+| `R-START` | `src/engines/rules.ts`: `rulesEngine.decide`, l. 17 | 5 |
+| `R-UP-FAIL` | `src/signals.ts`: `computeSignals` (signal), `stepUpRule` l. 149; used in `rules.ts` l. 23–33 | 2 |
+| `R-UP-EDITS` | `src/signals.ts`: `stepUpRule` l. 150; `rules.ts` l. 23–33 | 2 |
+| `R-UP-STALL` | `src/signals.ts`: `stepUpRule` l. 151; `rules.ts` l. 23–33 | 11 |
+| `R-LAT` | `src/engines/rules.ts`: `rulesEngine.decide`, l. 36–40 | 0 |
+| `R-DOWN` | `src/engines/rules.ts`: `rulesEngine.decide`, l. 42–45 | proposed 15 times, all redirected by R-COMPAT |
+| `R-COLD` (1.4.0) | `src/engines/rules.ts`: `rulesEngine.decide`, l. 47–52; `src/economics.ts`: `CacheTracker.info` (`cold_kind`); `index.ts`: `delegate_subtask` | not in 1.3.0; replay: would have fired 0 times |
+| `R-HOLD` | `src/engines/rules.ts` l. 55; `index.ts` `route()` l. 280 (direct requests) | 262 |
+| `R-LLM` | `src/engines/llm.ts`: `makeLlmEngine` → `decide`, l. 224 | 0 (rules engine used) |
+| `R-ENGINE-FALLBACK` | `src/engines/llm.ts`: `fallback`, l. 131; `src/router.ts`: `decide` (engine throws) | 0 |
+| `R-ALLOW` | `src/guards.ts`: `applyGuards`, l. 49–56 | 0 |
+| `R-COMPAT` | `src/guards.ts`: `rungCompatible` l. 20, `applyGuards` l. 58–71; history from `signals.ts`: `toolCallModels` | 30 corrections (15 final rule) |
+| `R-CEIL` | `src/guards.ts`: `applyGuards`, l. 73–77 | 0 |
+| `R-NS-RETRY` | `src/guards.ts`: `applyGuards`, l. 80–82 | 0 (every retry already stayed) |
+| `R-NS-TOOL` | `src/guards.ts`: `applyGuards`, l. 84–86 | 0 |
+| `R-NS-GAP` | `src/guards.ts`: `applyGuards`, l. 89–92 | 0 |
+| `R-NS-WARM` | `src/guards.ts`: `applyGuards` l. 95–106, `switchPays` l. 30 | 0 |
+| `R-FLOOR` | `src/floors.ts`: `applyFloors` (after the guards, `src/router.ts`: `decide`); detection `signals.ts`: `sensitiveHits` | 0 |
+| `R-ECON` | `src/economics.ts`: `splitRequest`, `prefixFor`, `CacheTracker`, `estimateAll` (l. 173), `actualVsEstimate`; `src/guards.ts`: `switchPays` | estimates on all 297 calls |
+| `R-COMPACT` | `index.ts`: `session_compact` handler, l. 220; `src/economics.ts`: `CacheTracker.markCompaction`, l. 125 | 0 compactions |
+| `R-PACE` | `src/pacing.ts`: `Pacer.pace`; called in `index.ts` l. 303 (each call) and l. 381 (sub-task) | every call, all configs |
+| `R-SUB` | `index.ts`: `delegate_subtask` (`pi.registerTool`, l. 360); `src/subtask.ts`: `runSubtask` | 0 (never called) |
+| `R-PIN` | `src/pin.ts`: `resolvePin`, `pinnedDecision`; `index.ts` `route()` l. 275–277 | A and B: every call |
+
+Counts are from `traces/final/Best/*/*.jsonl` (`rule_fired`, `decision.guards`); the replay is
+`test/replay.test.ts`.
+
 ## Routing off
 
 **`R-PIN`.** Setting `ROUTER_PIN=A` (or `B`, or `M`) turns routing off: every call goes to that model, nothing is

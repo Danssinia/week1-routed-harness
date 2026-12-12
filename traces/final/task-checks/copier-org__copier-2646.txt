@@ -1,0 +1,42 @@
+task: copier-org__copier-2646
+dataset ref: swe-rebench/copier-org__copier-2646@sha256:dd5a7d3a1c330c52a906bc1e7567bf0e3853dd35dc8b2b4069f33381155af2b5
+image: swerebench/sweb.eval.x86_64.copier-org_1776_copier-2646:latest
+date (UTC): 2026-12-12T07:51:48Z
+command: docker run --rm --memory 8g -v <task>/solution:/solution:ro -v <task>/tests:/tests:ro --entrypoint bash <image> -c "cd /testbed; bash /solution/solve.sh; bash /tests/test.sh; cat /logs/verifier/reward.txt"
+network on, as in the real trials; task files from: harbor download <dataset ref> -o <dir> --export (Harbor 0.28.0)
+check: the task's own reference solution, then the task's own verifier. Output (exit codes, last 25 lines of test.sh, reward); long lines cut at 300 characters:
+solve.sh exit 0
+test.sh exit 0
+
+Copying from template version 1
+ > Running task 1 of 1: /opt/conda/envs/testbed/bin/python3.13 -c 'import os, signal; os.kill(36, signal.SIGINT)'
+_________________ test_cleanup_on_interrupt_during_update_task _________________
+[gw5] linux -- Python 3.13.13 /opt/conda/envs/testbed/bin/python3.13
+----------------------------- Captured stdout call -----------------------------
+
+
+----------------------------- Captured stderr call -----------------------------
+
+Copying from template version 1
+[32m[1m    create[39m[0m  .copier-answers.yml
+Updating to template version 2
+=========================== short test summary info ============================
+PASSED tests/test_cleanup.py::test_no_cleanup_when_template_in_parent_folder
+PASSED tests/test_cleanup.py::test_do_not_cleanup
+PASSED tests/test_cleanup.py::test_cleanup
+PASSED tests/test_cleanup.py::test_no_cleanup_when_folder_existed
+PASSED tests/test_cleanup.py::test_cleanup_on_interrupt_during_git_clone
+PASSED tests/test_cleanup.py::test_cleanup_on_interrupt_during_copy_task
+PASSED tests/test_cleanup.py::test_cleanup_on_interrupt_during_update_task
+============================== 7 passed in 3.74s ===============================
+Updated 1 path from 381a569
+SWE-rebench results:
+PASSED
+reward: 1
+
+Instruction vs tests: the one FAIL_TO_PASS test (tests/test_cleanup.py::test_cleanup_on_interrupt_during_git_clone)
+interrupts a run during `git clone` and expects the temporary clone directory to be gone. The instruction (968 bytes)
+asks for exactly that: "/tmp/copier._vcs.clone... directories ... not being deleted after failed update" and
+"tmp directories are always deleted". The test checks behaviour only; it needs no name the instruction lacks.
+
+Conclusion: the reference solution passes the verifier (reward 1) and the instruction states what the tests check, so the task can be passed from its text.

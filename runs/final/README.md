@@ -1,7 +1,7 @@
 # Final runs (held-out ids)
 
 Configs B, A and Best on every held-out id, interleaved per task (B, then A, then Best for task 1, then task 2, ...),
-turn cap 75 for all three, Best engine rules, one trial at a time (see DESIGN.md, Friday budget).
+turn cap 75 for all three, Best engine rules, one trial at a time (see DESIGN.md at tag final-runs-v1, Friday budget).
 
 ## Procedure
 

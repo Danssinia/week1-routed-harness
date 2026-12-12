@@ -1,0 +1,41 @@
+task: sigma67__ytmusicapi-909_interface
+dataset ref: swe-rebench/sigma67__ytmusicapi-909_interface@sha256:0ae897d34831274cdc8d8d25139898c0ef06074dc5c72982fac63b3123af9988
+image: swerebench/sweb.eval.x86_64.sigma67_1776_ytmusicapi-909_interface:latest
+date (UTC): 2026-12-12T07:52:02Z
+command: docker run --rm --memory 8g -v <task>/solution:/solution:ro -v <task>/tests:/tests:ro --entrypoint bash <image> -c "cd /testbed; bash /solution/solve.sh; bash /tests/test.sh; cat /logs/verifier/reward.txt"
+network on, as in the real trials; task files from: harbor download <dataset ref> -o <dir> --export (Harbor 0.28.0)
+check: the task's own reference solution, then the task's own verifier. Output (exit codes, last 25 lines of test.sh, reward); long lines cut at 300 characters:
+solve.sh exit 0
+test.sh exit 1
+PASSED tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_languages[fr]
+PASSED tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_languages[es]
+PASSED tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_languages[ur]
+PASSED tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_languages[en]
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_foreign[RDCLAK5uy_nfjzC9YC1NVPPZHvdoAtKVBOILMDOuxOs-200-10] - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_foreign[PLj4BSJLnVpNyIjbCWXWNAmybc97FXLlTk-200-0] - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_foreign[PL6bPxvf5dW5clc3y9wAoslzqUrmkZ5c-u-1000-10] - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_foreign[PLf6FAPI9j8OOAwvsj_FdO5tyd0GcPLnkm-200-0] - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_get_large_audio_playlist - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_empty - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_no_track_count - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_owned - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_with_votes[PLa90Y86mjW3fKMrV_EPZ2-WZH8a50ss-b-True] - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_with_votes[PLa90Y86mjW3d57WTbI8aBp6Cgx9MHOuHD-False] - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_edit_playlist - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_edit_playlist_collaboration - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_create_playlist_invalid_title - KeyError: 'auth'
+ERROR tests/mixins/test_playlists.py::TestPlaylists::test_end2end - KeyError: 'auth'
+FAILED tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_audiobook[OLAK5uy_nT1mL8aZvxqfIRFN9L8FgIzfvk6HUkd0I] - TypeError: 'NoneType' object is not subscriptable
+FAILED tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_audiobook[OLAK5uy_ksLYkcnrOSKYl62uxB3ga2zfBZfCuvnJ4] - KeyError: "Unable to find 'contents' using path ['contents', 'twoColumnBrowseResultsRenderer', 'secondaryContents', 'sectionListRenderer'] on {'responseContext': {'visitorDa […]
+FAILED tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_author - KeyError: "Unable to find 'contents' using path ['contents', 'twoColumnBrowseResultsRenderer', 'tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer', 'contents', 0] on {'responseContext': {'visitorData': 'CgtHUTFZV […]
+======== 3 failed, 22 passed, 14 errors, 3 retried in 67.04s (0:01:07) =========
+Updated 1 path from fe9b61d
+SWE-rebench results:
+FAILED
+reward: 0
+
+Conclusion: tests/config.json lists 25 FAIL_TO_PASS tests (17 of them test_get_playlist_languages[*]) and 0
+PASS_TO_PASS. FAIL_TO_PASS includes tests/mixins/test_playlists.py::TestPlaylists::test_get_playlist_author, which
+calls the live YouTube Music API; YouTube now answers that playlist (browse id VLRDCLAK5uy_l2pHac-aawJYLcesgTf67gaKU-B9ekk1o)
+without 'contents', and the library raises KeyError. The reference solution does not touch that code path, so even
+it scores reward 0 today. No change written from the instruction can pass this task while YouTube returns this page.

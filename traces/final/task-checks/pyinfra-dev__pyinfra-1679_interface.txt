@@ -1,0 +1,43 @@
+task: pyinfra-dev__pyinfra-1679_interface
+dataset ref: swe-rebench/pyinfra-dev__pyinfra-1679_interface@sha256:dca297528ebd09ef6ba00a5215a28dcc3d4721c93406a7d558ac5e58deefbe98
+image: swerebench/sweb.eval.x86_64.pyinfra-dev_1776_pyinfra-1679_interface:latest
+date (UTC): 2026-12-12T07:52:00Z
+command: docker run --rm --memory 8g -v <task>/solution:/solution:ro -v <task>/tests:/tests:ro --entrypoint bash <image> -c "cd /testbed; bash /solution/solve.sh; bash /tests/test.sh; cat /logs/verifier/reward.txt"
+network on, as in the real trials; task files from: harbor download <dataset ref> -o <dir> --export (Harbor 0.28.0)
+check: the task's own reference solution, then the task's own verifier. Output (exit codes, last 25 lines of test.sh, reward); long lines cut at 300 characters:
+solve.sh exit 0
+test.sh exit 0
+------------------------------ Captured log call -------------------------------
+DEBUG    pyinfra:client.py:111 Loading SSH config: None
+DEBUG    pyinfra:client.py:316 SSH ProxyJump through jump:22
+_____________ TestSSHUserConfig.test_test_paramiko_connect_kwargs ______________
+------------------------------ Captured log call -------------------------------
+DEBUG    pyinfra:client.py:111 Loading SSH config: None
+WARNING  pyinfra:client.py:141 Failed to load host keys from ~/.ssh/known_hosts: [Errno 2] No such file or directory: '~/.ssh/known_hosts'
+=========================== short test summary info ============================
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfigMissing::test_load_ssh_config_no_exist
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_connecttimeout_sets_timeout_kwarg
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_include_loop_ssh_config
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_invalid_ssh_config
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_identity_agent
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_identity_agent_none
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_inline_comments
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_multiple_known_hosts
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_load_ssh_config_proxyjump
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_missing_hostkey
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_proxyjump_propagates_connecttimeout
+PASSED tests/test_connectors/test_sshuserclient.py::TestSSHUserConfig::test_test_paramiko_connect_kwargs
+============================== 13 passed in 0.49s ==============================
+Updated 1 path from 772b60df
+SWE-rebench results:
+PASSED
+reward: 1
+
+Instruction vs tests: the 3 FAIL_TO_PASS tests (tests/test_connectors/test_sshuserclient.py:
+test_connecttimeout_sets_timeout_kwarg, test_load_ssh_config_proxyjump, test_proxyjump_propagates_connecttimeout)
+expect ssh_config `ConnectTimeout` to be read into the connection timeout, also through a ProxyJump. The instruction
+(2,958 bytes) shows an ~/.ssh/config with `ProxyJump sshJump` and `ConnectTimeout 5` and asks for the 5-second
+timeout to apply through the jump host; its Interface section describes the gateway change.
+
+Conclusion: the reference solution passes the verifier (reward 1) and the instruction states what the tests check, so the task can be passed from its text.
