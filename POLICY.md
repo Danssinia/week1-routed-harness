@@ -1,4 +1,4 @@
-# Routing policy (version 1.3.0)
+# Routing policy (version 1.4.0)
 
 This page explains, in plain words, how the routing plugin decides which AI model answers each step of a coding task.
 The settings live in [`plugin/routed/policy.yaml`](plugin/routed/policy.yaml). Every rule below has an id such as
@@ -77,6 +77,16 @@ When one of these fires, the next step goes one rung up.
 router steps down one rung. **But only if** the current model's prompt cache is cold, or the switch pays for itself
 (see "Switch economics").
 
+**`R-COLD`: take the step down while the cache is cold** (policy 1.4.0, added **after** the final held-out runs,
+which used policy 1.3.0). When the current model's cache is cold because it sat idle longer than the cache lifetime
+or because Pi compacted the conversation, leaving that model costs no extra cache miss. So the router steps down
+after **2** good turns instead of 4 (`step_down.cold_good_turns`). Step-ups still win, and the hard limits below
+still apply. A sub-task always starts cold (a fresh, empty context), so it goes to the sub-task rung with no
+warm-cache hold. Code: `plugin/routed/src/engines/rules.ts` (`rulesEngine.decide`, the R-COLD branch), cold reasons
+from `CacheTracker.info()` (`cold_kind`) in `plugin/routed/src/economics.ts`, sub-tasks in `plugin/routed/index.ts`
+(`delegate_subtask`). In the final runs the current model's cache was never cold mid-task (0 of 297 Best decisions,
+`plugin/routed/test/replay.test.ts`), so R-COLD would not have changed any decision.
+
 ## When the router will not switch
 
 - **`R-NS-TOOL`: never in the middle of a tool run.** While a command or file tool is still executing, the model stays.
@@ -94,7 +104,8 @@ router steps down one rung. **But only if** the current model's prompt cache is 
 the cache state, and the list prices:
 
 - **stay** = the part the current model has cached, at the cached price, plus the new tokens at the normal price;
-- **switch** = the whole conversation at the new model's normal price (a new model has nothing cached), plus the new tokens.
+- **switch** = the whole conversation at the new model's **cache-write price** (a new model has nothing cached, and
+  this call writes the conversation into its cache), plus the new tokens at the normal price.
   Exception, measured on 2026-12-10: when the router goes *back* to a model that served this conversation within its
   cache lifetime, that model's own earlier part of the conversation is still cached, so it counts at the cached price.
 
@@ -105,6 +116,12 @@ Three refinements, all measured on the 2026-12-10 tuning runs (171 calls):
 - each model sees its **own** earlier thinking but not other models', so the conversation is a different size for
   each model.
 With these, the median estimate error went from -20% to -0.2%.
+
+**Cache-write price** (policy 1.4.0, after the final runs): every model has an explicit `cache_write` price. Both
+providers cache implicitly with no write surcharge, so it equals the input price: Google, "Cache writes have no
+surcharge today" (aistudio.google.com/docs/caching, read 2026-12-12); for NVIDIA's borrowed Fireworks prices,
+OpenRouter lists a cache-read price but no cache-write price (`traces/experiments/nvidia-load/openrouter-prices-2026-12-12.json`).
+Because the two prices are equal, the estimates are the same as under policy 1.3.0.
 
 A switch "pays" when the switch cost now plus the next 4 calls on the new model (cache warm by then) is less than
 staying for the same 5 calls. After the call, the router logs what the provider actually reported and how far off

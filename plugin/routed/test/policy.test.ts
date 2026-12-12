@@ -22,10 +22,10 @@ test("shipped policy loads: three models, four rungs, versioned", () => {
 
 test("shipped list prices are the sourced ones (USD / 1M tokens)", () => {
   const p = loadPolicy();
-  assert.deepEqual(p.models.A.list_price, { input: 0.6, cached_input: 0.12, output: 2.4 });
-  assert.deepEqual(p.models.B.list_price, { input: 0.05, cached_input: 0.01, output: 0.2 });
-  assert.deepEqual(p.models.M.list_price, { input: 0.3, cached_input: 0.03, output: 2.5 });
-  for (const m of Object.values(p.models)) assert.deepEqual(m.paid_price, { input: 0, cached_input: 0, output: 0 });
+  assert.deepEqual(p.models.A.list_price, { input: 0.6, cached_input: 0.12, cache_write: 0.6, output: 2.4 });
+  assert.deepEqual(p.models.B.list_price, { input: 0.05, cached_input: 0.01, cache_write: 0.05, output: 0.2 });
+  assert.deepEqual(p.models.M.list_price, { input: 0.3, cached_input: 0.03, cache_write: 0.3, output: 2.5 });
+  for (const m of Object.values(p.models)) assert.deepEqual(m.paid_price, { input: 0, cached_input: 0, cache_write: 0, output: 0 });
   assert.match(p.models.A.list_price_source, /BORROWED/);
   assert.match(p.models.B.list_price_source, /BORROWED/);
 });

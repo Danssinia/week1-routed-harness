@@ -44,6 +44,13 @@ export const rulesEngine: Engine = {
     if (cur > startIdx && s.good_turns_in_row >= p.step_down.good_turns)
       return decisionFor(p, rungAt(p, cur - 1).rung, "R-DOWN", `step down: ${s.good_turns_in_row} good turns in a row`);
 
+    // R-COLD: the current model's cache is cold (idle past its TTL, or a compaction), so leaving it now costs no extra
+    // cache miss: take an eligible step-down after fewer good turns. Sub-task starts: see delegate_subtask (index.ts).
+    const curCache = ctx.cache[p.ladder[cur].model];
+    const coldKind = curCache && !curCache.warm ? curCache.cold_kind : undefined;
+    if (cur > startIdx && (coldKind === "idle" || coldKind === "compaction") && s.good_turns_in_row >= p.step_down.cold_good_turns)
+      return decisionFor(p, rungAt(p, cur - 1).rung, "R-COLD", `step down while the cache is cold (${curCache.why}): ${s.good_turns_in_row} good turns in a row`);
+
     // R-HOLD: nothing fired.
     return decisionFor(p, ctx.current_rung, "R-HOLD", "no rule fired; stay");
   },

@@ -38,6 +38,7 @@ export type CacheInfo = {
   why: string; // e.g. "served last call 12 s ago", "idle 400 s > ttl 300 s", "compaction", "never used"
   cached_prefix_tokens: number; // tokens this model is expected to have cached for the current conversation
   reusable_prefix_tokens?: number; // a model switched away from within its TTL: its own earlier prefix (prompt + output of its last call)
+  cold_kind?: "never" | "idle" | "compaction" | "other_model"; // why it is cold (R-COLD acts on idle and compaction)
 };
 
 /** Cost estimate for routing the NEXT call to a rung (Stage 3). USD at list price. */
@@ -47,6 +48,7 @@ export type Estimate = {
   prefix_tokens: number;
   new_tokens: number;
   cached_tokens: number; // expected cached part on that model
+  cache_write_tokens?: number; // uncached part of the prefix, written into that model's cache (priced at cache_write)
   expected_output_tokens: number;
   usd_now: number; // the next call
   usd_horizon: number; // next call + (H-1) warm calls

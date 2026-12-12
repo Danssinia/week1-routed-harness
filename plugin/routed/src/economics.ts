@@ -95,8 +95,9 @@ export function blockFloor(tokens: number, block: number | null): number {
   return block ? Math.floor(tokens / block) * block : tokens;
 }
 
-export function cost(price: Price, uncachedIn: number, cachedIn: number, out: number): number {
-  return (uncachedIn * price.input + cachedIn * price.cached_input + out * price.output) / M;
+/** USD for one call. `cacheWriteIn`: input tokens written into the prompt cache, at the explicit cache-write price. */
+export function cost(price: Price, uncachedIn: number, cachedIn: number, out: number, cacheWriteIn = 0): number {
+  return (uncachedIn * price.input + cachedIn * price.cached_input + cacheWriteIn * price.cache_write + out * price.output) / M;
 }
 
 // ---- Cache state per model -----------------------------------------------------------------------------------
@@ -128,10 +129,10 @@ export class CacheTracker {
   info(modelKey: string, nowMs: number): CacheInfo {
     const e = this.entries[modelKey];
     const ttl = this.policy.models[modelKey].cache_ttl_s;
-    if (!e) return { model_key: modelKey, warm: false, why: "never used in this task", cached_prefix_tokens: 0 };
-    if (e.compaction_epoch !== this.epoch) return { model_key: modelKey, warm: false, why: "compaction since its last call", cached_prefix_tokens: 0 };
+    if (!e) return { model_key: modelKey, warm: false, why: "never used in this task", cached_prefix_tokens: 0, cold_kind: "never" };
+    if (e.compaction_epoch !== this.epoch) return { model_key: modelKey, warm: false, why: "compaction since its last call", cached_prefix_tokens: 0, cold_kind: "compaction" };
     const idle = (nowMs - e.last_end_ms) / 1000;
-    if (idle > ttl) return { model_key: modelKey, warm: false, why: `idle ${idle.toFixed(0)} s > cache TTL ${ttl} s`, cached_prefix_tokens: 0 };
+    if (idle > ttl) return { model_key: modelKey, warm: false, why: `idle ${idle.toFixed(0)} s > cache TTL ${ttl} s`, cached_prefix_tokens: 0, cold_kind: "idle" };
     if (this.current !== modelKey)
       // Cold for staying (another model served the latest turns), but the provider still holds this model's own
       // earlier prefix until the TTL: observed in tuning run Best-20261210-114717, returns to B and A read
@@ -142,6 +143,7 @@ export class CacheTracker {
         why: `another model served the latest turns; its own prefix from ${idle.toFixed(0)} s ago may still be cached`,
         cached_prefix_tokens: 0,
         reusable_prefix_tokens: e.last_prompt_tokens + e.last_output_tokens,
+        cold_kind: "other_model",
       };
     // The provider caches the last request's prompt AND its response (measured: tuning traces, 162/166 exact with blocks).
     return { model_key: modelKey, warm: true, why: `served the last call ${idle.toFixed(0)} s ago`, cached_prefix_tokens: e.last_prompt_tokens + e.last_output_tokens };
@@ -188,8 +190,10 @@ export function estimateAll(
       ? Math.min(cache[r.model]?.cached_prefix_tokens ?? 0, prefix)
       : Math.min(cache[r.model]?.reusable_prefix_tokens ?? 0, prefix);
     const cached = blockFloor(candidate, m.cache_block_tokens);
-    const uncached = prefix - cached + req.new_tokens;
-    const now = cost(m.list_price, uncached, cached, expectedOut);
+    // The part of the prefix this model has not cached is written into its cache on this call, at the explicit
+    // cache-write price (on a switch that is the whole prefix); the new tokens are ordinary input.
+    const written = prefix - cached;
+    const now = cost(m.list_price, req.new_tokens, cached, expectedOut, written);
     const prompt = prefix + req.new_tokens;
     const tail = warmTail(m.list_price, prompt + expectedOut, req.new_tokens, expectedOut, H - 1, m.cache_block_tokens);
     out[r.rung] = {
@@ -198,6 +202,7 @@ export function estimateAll(
       prefix_tokens: prefix,
       new_tokens: req.new_tokens,
       cached_tokens: cached,
+      cache_write_tokens: written,
       expected_output_tokens: expectedOut,
       usd_now: now,
       usd_horizon: now + tail,
@@ -211,8 +216,9 @@ export function estimateAll(
 export function actualVsEstimate(policy: Policy, modelKey: string, u: Usage, est: Estimate | undefined) {
   const price = policy.models[modelKey].list_price;
   const paid = policy.models[modelKey].paid_price;
-  const actualUsd = cost(price, (u.input ?? 0) + (u.cacheWrite ?? 0), u.cacheRead ?? 0, u.output ?? 0);
-  const paidUsd = cost(paid, (u.input ?? 0) + (u.cacheWrite ?? 0), u.cacheRead ?? 0, u.output ?? 0);
+  // Reported cache writes are priced at the explicit cache-write price (0 tokens on every final-run call).
+  const actualUsd = cost(price, u.input ?? 0, u.cacheRead ?? 0, u.output ?? 0, u.cacheWrite ?? 0);
+  const paidUsd = cost(paid, u.input ?? 0, u.cacheRead ?? 0, u.output ?? 0, u.cacheWrite ?? 0);
   const r: Record<string, number | null> = {
     actual_list_usd: actualUsd,
     actual_paid_usd: paidUsd,

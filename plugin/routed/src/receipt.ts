@@ -26,13 +26,13 @@ export function buildReceipt(policy: Policy, calls: CallUsage[], extra: { switch
   for (const c of calls) {
     const m = policy.models[c.model_key];
     const uIn = c.input + c.cache_write;
-    const a = cost(m.list_price, uIn, 0, 0);
+    const a = cost(m.list_price, c.input, 0, 0, c.cache_write); // uncached input incl. cache writes at the cache-write price
     const b = cost(m.list_price, 0, c.cached, 0);
     const o = cost(m.list_price, 0, 0, c.output);
     uncachedUsd += a;
     cachedUsd += b;
     outputUsd += o;
-    paidUsd += cost(m.paid_price, uIn, c.cached, c.output);
+    paidUsd += cost(m.paid_price, c.input, c.cached, c.output, c.cache_write);
     inTok += uIn;
     cachedTok += c.cached;
     const k = `${c.model_ref}${c.level === 2 ? " (sub-task)" : ""}`;

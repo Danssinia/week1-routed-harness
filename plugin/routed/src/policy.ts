@@ -5,7 +5,9 @@ import { readFileSync, existsSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
-export type Price = { input: number; cached_input: number; output: number };
+// cache_write: price of input tokens written into the provider's prompt cache (R-ECON). For implicit caching on Gemini
+// and on NVIDIA's borrowed Fireworks prices it equals the input price (no write surcharge; sources in policy.yaml).
+export type Price = { input: number; cached_input: number; cache_write: number; output: number };
 export type ModelKey = string; // "A" | "M" | "B" in the shipped policy
 export type ModelSpec = {
   key: ModelKey;
@@ -39,7 +41,7 @@ export type Policy = {
     same_file_edits: { count: number };
     no_progress: { turns: number };
   };
-  step_down: { good_turns: number };
+  step_down: { good_turns: number; cold_good_turns: number };
   no_switch: {
     during_tool_run: boolean;
     on_retry: boolean;
@@ -145,7 +147,12 @@ function obj(v: unknown, where: string): Record<string, any> {
 }
 function price(v: unknown, where: string): Price {
   const p = obj(v, where);
-  return { input: num(p.input, `${where}.input`), cached_input: num(p.cached_input, `${where}.cached_input`), output: num(p.output, `${where}.output`) };
+  return {
+    input: num(p.input, `${where}.input`),
+    cached_input: num(p.cached_input, `${where}.cached_input`),
+    cache_write: num(p.cache_write, `${where}.cache_write`),
+    output: num(p.output, `${where}.output`),
+  };
 }
 
 /** Validate a parsed policy document. Throws with a readable message on the first problem. */
@@ -228,7 +235,10 @@ export function validatePolicy(raw: unknown): Policy {
       same_file_edits: { count: num(obj(up.same_file_edits, "step_up.same_file_edits").count, "step_up.same_file_edits.count", 2) },
       no_progress: { turns: num(obj(up.no_progress, "step_up.no_progress").turns, "step_up.no_progress.turns", 1) },
     },
-    step_down: { good_turns: num(obj(r.step_down, "step_down").good_turns, "step_down.good_turns", 1) },
+    step_down: {
+      good_turns: num(obj(r.step_down, "step_down").good_turns, "step_down.good_turns", 1),
+      cold_good_turns: num(obj(r.step_down, "step_down").cold_good_turns, "step_down.cold_good_turns", 1),
+    },
     no_switch: {
       during_tool_run: bool(ns.during_tool_run, "no_switch.during_tool_run"),
       on_retry: bool(ns.on_retry, "no_switch.on_retry"),

@@ -371,6 +371,8 @@ export default function routedPlugin(pi: ExtensionAPI) {
       }),
       async execute(_id: string, params: { spec: string }, signal: AbortSignal | undefined, _onUpdate: unknown, ctx: any) {
         // R-SUB: sub-task rung, raised by floors if the spec (or the task so far) touches a sensitive path.
+        // R-COLD: a sub-task starts cold (fresh process, empty context), so moving it to the cheaper sub-task rung costs
+        // no cache miss; no warm-cache hold applies to it.
         const hits = sensitiveHits(policy, [{ role: "user", content: params.spec }]);
         const base = decisionFor(policy, policy.subtasks.rung, "R-SUB", "sub-task runs on the sub-task rung with a fresh context");
         const f = applyFloors(policy, base, activeFloors(policy, [...S.sticky_floors], hits));
@@ -401,6 +403,7 @@ export default function routedPlugin(pi: ExtensionAPI) {
           rule_fired: d.rule,
           floor_applied: f.applied,
           fresh_context: true,
+          cache: { warm: false, cold_kind: "subtask_start", rule: "R-COLD" },
           usage: { input: u.input, cached: u.cacheRead, cache_write: u.cacheWrite, output: u.output, calls: r.usage.calls, errors: r.usage.errors },
           actual_list_usd: av.actual_list_usd,
           latency_s: r.latency_ms / 1000,
